@@ -227,41 +227,28 @@ do
 			Name = title,
 			Parent = game.CoreGui
 		}, {
-			utility:Create("ImageLabel", { -- Floating Bar Base
+			utility:Create("Frame", { -- Unified Liquid Glass Window
 				Name = "Main",
-				BackgroundTransparency = 1,
+				BackgroundTransparency = 0.16,
+				BackgroundColor3 = Color3.fromRGB(24, 27, 35),
+				BorderSizePixel = 0,
 				AnchorPoint = Vector2.new(0.5, 1),
 				Position = UDim2.new(0.5, 0, 0.95, 0), 
-				Size = UDim2.new(0, 460, 0, 320),
-				Image = "rbxassetid://4641149554",
-				ImageColor3 = themes.Background,
-				ScaleType = Enum.ScaleType.Slice,
-				SliceCenter = Rect.new(4, 4, 296, 296)
+				Size = UDim2.new(0, 460, 0, 300),
 			}, {
-				utility:Create("ImageLabel", {
-					Name = "Glow",
-					BackgroundTransparency = 1,
-					Position = UDim2.new(0, -15, 0, -15),
-					Size = UDim2.new(1, 30, 1, 30),
-					ZIndex = 0,
-					Image = "rbxassetid://5028857084",
-					ImageColor3 = themes.Glow,
-					ScaleType = Enum.ScaleType.Slice,
-					SliceCenter = Rect.new(24, 24, 276, 276)
-				}),
+
 				-- Floating Tab Bar at the bottom
-				utility:Create("ImageLabel", {
+				utility:Create("Frame", {
 					Name = "Tabs",
 					BackgroundTransparency = 1,
 					ClipsDescendants = true,
 					AnchorPoint = Vector2.new(0.5, 1),
-					Position = UDim2.new(0.5, 0, 1, -10),
-					Size = UDim2.new(0, 400, 0, 40),
+					Position = UDim2.new(0.5, 0, 1, -8),
+					Size = UDim2.new(0, 400, 0, 34),
 					ZIndex = 3,
-					Image = "rbxassetid://5012534273",
-					ImageColor3 = themes.DarkContrast,
-					ScaleType = Enum.ScaleType.Slice,
-					SliceCenter = Rect.new(4, 4, 296, 296)
+					BackgroundColor3 = Color3.fromRGB(38, 42, 53),
+					BackgroundTransparency = 0.22,
+					BorderSizePixel = 0
 				}, {
 					utility:Create("Frame", {
 						Name = "Pages_Container",
@@ -279,16 +266,16 @@ do
 						})
 					})
 				}),
-				utility:Create("ImageLabel", {
+				utility:Create("Frame", {
 					Name = "TopBar",
 					BackgroundTransparency = 1,
 					ClipsDescendants = true,
-					Size = UDim2.new(1, 0, 0, 38),
+					Position = UDim2.new(0, 0, 0, 36),
+					Size = UDim2.new(1, 0, 0, 34),
 					ZIndex = 5,
-					Image = "rbxassetid://4595286933",
-					ImageColor3 = themes.Accent,
-					ScaleType = Enum.ScaleType.Slice,
-					SliceCenter = Rect.new(4, 4, 296, 296)
+					BackgroundColor3 = Color3.fromRGB(34, 38, 48),
+					BackgroundTransparency = 0.18,
+					BorderSizePixel = 0
 				}, {
 					utility:Create("TextLabel", { 
 						Name = "Title",
@@ -325,25 +312,30 @@ do
 			line.Parent = object
 			return line
 		end
+		round(main, 20)
+		stroke(main, Color3.fromRGB(160, 175, 205), 0.62)
+		round(main.TopBar, 0)
+		round(main.Tabs, 13)
+
 
 		-- Rounded floating status bar, kept separate from the main window.
 		local floating = utility:Create("Frame", {
-			Name = "FloatingBar", Parent = container, AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 12), Size = UDim2.new(0, 390, 0, 38),
-			BackgroundColor3 = Color3.fromRGB(28, 30, 38), BackgroundTransparency = 0.16, BorderSizePixel = 0,
-			ZIndex = 20, Active = true
+			Name = "FloatingBar", Parent = main, AnchorPoint = Vector2.new(0, 0),
+			Position = UDim2.new(0, 0, 0, 0), Size = UDim2.new(1, 0, 0, 36),
+			BackgroundColor3 = Color3.fromRGB(43, 48, 61), BackgroundTransparency = 0.12,
+			BorderSizePixel = 0, ZIndex = 20, Active = true
 		})
-		round(floating, 18); stroke(floating, Color3.fromRGB(100, 105, 125), 0.25)
+		round(floating, 18)
 		utility:Create("TextLabel", {
 			Name = "Account", Parent = floating, BackgroundTransparency = 1,
-			Position = UDim2.new(0, 14, 0, 0), Size = UDim2.new(0, 132, 1, 0),
+			Position = UDim2.new(0, 14, 0, 0), Size = UDim2.new(0, 150, 1, 0),
 			Font = Enum.Font.GothamSemibold, Text = player.DisplayName .. "  (@" .. player.Name .. ")",
 			TextColor3 = Color3.fromRGB(245, 245, 250), TextSize = 11,
 			TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 21
 		})
 		local status = utility:Create("TextLabel", {
 			Name = "Status", Parent = floating, BackgroundTransparency = 1,
-			Position = UDim2.new(0, 140, 0, 0), Size = UDim2.new(0, 104, 1, 0),
+			Position = UDim2.new(0, 154, 0, 0), Size = UDim2.new(0, 112, 1, 0),
 			Font = Enum.Font.Gotham, Text = "FPS: --  |  --:--:--",
 			TextColor3 = Color3.fromRGB(185, 190, 205), TextSize = 10,
 			TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 21
@@ -358,16 +350,16 @@ do
 			round(b, 99)
 			return b
 		end
-		local closeButton = circleButton("Close", Color3.fromRGB(245, 75, 82), 248, "×")
-		local hideButton = circleButton("Hide", Color3.fromRGB(250, 190, 65), 276, "−")
-		local expandButton = circleButton("Expand", Color3.fromRGB(70, 205, 125), 304, "+")
-		local bindsButton = circleButton("BindsToggle", Color3.fromRGB(95, 155, 245), 332, "⌄")
+		local closeButton = circleButton("Close", Color3.fromRGB(245, 95, 105), 286, "×")
+		local hideButton = circleButton("Hide", Color3.fromRGB(235, 185, 80), 314, "−")
+		local expandButton = circleButton("Expand", Color3.fromRGB(90, 190, 145), 342, "+")
+		local bindsButton = circleButton("BindsToggle", Color3.fromRGB(115, 165, 235), 370, "⌄")
 		local bindsPanel = utility:Create("Frame", {
-			Name = "BoundKeysPanel", Parent = container, BackgroundColor3 = Color3.fromRGB(22, 23, 29),
-			BorderSizePixel = 0, Position = UDim2.new(0.5, -195, 0, 56), Size = UDim2.new(0, 390, 0, 0),
+			Name = "BoundKeysPanel", Parent = main, BackgroundColor3 = Color3.fromRGB(38, 42, 53), BackgroundTransparency = 0.08,
+			BorderSizePixel = 0, Position = UDim2.new(0.5, -195, 0, 42), Size = UDim2.new(0, 390, 0, 0),
 			ClipsDescendants = true, Visible = false, ZIndex = 19
 		})
-		round(bindsPanel, 12); stroke(bindsPanel, Color3.fromRGB(100, 105, 125), 0.35)
+		round(bindsPanel, 14); stroke(bindsPanel, Color3.fromRGB(150, 165, 190), 0.55)
 		local bindsLayout = Instance.new("UIListLayout")
 		bindsLayout.Padding = UDim.new(0, 4); bindsLayout.SortOrder = Enum.SortOrder.LayoutOrder
 		bindsLayout.Parent = bindsPanel
@@ -406,16 +398,20 @@ do
 			container:Destroy()
 		end)
 		hideButton.MouseButton1Click:Connect(function()
-			main.Visible = false
 			expandButton.Visible = true
+			main.ClipsDescendants = true
+			utility:Tween(main, {Size = UDim2.new(0, 460, 0, 36)}, 0.22)
 		end)
 		expandButton.MouseButton1Click:Connect(function()
-			main.Visible = true
-			utility:Tween(main, {Size = UDim2.new(0, 460, 0, 320)}, 0.22)
+			utility:Tween(main, {Size = UDim2.new(0, 460, 0, 300)}, 0.22)
+			task.delay(0.23, function()
+				if main.Parent then main.ClipsDescendants = false end
+			end)
 			expandButton.Visible = false
 		end)
 		expandButton.Visible = false
-		utility:DraggingEnabled(floating, floating)
+		utility:DraggingEnabled(main.TopBar, main)
+		utility:DraggingEnabled(floating, main)
 		local frames, elapsed = 0, 0
 		run.RenderStepped:Connect(function(dt)
 			frames += 1; elapsed += dt
@@ -496,8 +492,8 @@ do
 			Active = true,
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
-			Position = UDim2.new(0, 10, 0, 44),
-			Size = UDim2.new(1, -20, 1, -86), -- Compact content area
+			Position = UDim2.new(0, 10, 0, 78),
+			Size = UDim2.new(1, -20, 1, -124), -- Compact content below unified glass header
 			CanvasSize = UDim2.new(0, 0, 0, 466),
 			ScrollBarThickness = 3,
 			ScrollBarImageColor3 = themes.DarkContrast,
@@ -518,16 +514,14 @@ do
 	end
 	
 	function section.new(page, title)
-		local container = utility:Create("ImageLabel", {
+		local container = utility:Create("Frame", {
 			Name = title,
 			Parent = page.container,
-			BackgroundTransparency = 1,
+			BackgroundTransparency = 0.30,
+			BackgroundColor3 = Color3.fromRGB(38, 42, 53),
+			BorderSizePixel = 0,
 			Size = UDim2.new(1, -10, 0, 28),
 			ZIndex = 2,
-			Image = "rbxassetid://5028857472",
-			ImageColor3 = themes.LightContrast,
-			ScaleType = Enum.ScaleType.Slice,
-			SliceCenter = Rect.new(4, 4, 296, 296),
 			ClipsDescendants = true
 		}, {
 			utility:Create("Frame", {
@@ -557,8 +551,8 @@ do
 			})
 		})
 		
-		local sectionCorner = Instance.new("UICorner"); sectionCorner.CornerRadius = UDim.new(0, 12); sectionCorner.Parent = container
-		local sectionStroke = Instance.new("UIStroke"); sectionStroke.Color = Color3.fromRGB(70, 75, 90); sectionStroke.Transparency = 0.65; sectionStroke.Parent = container
+		local sectionCorner = Instance.new("UICorner"); sectionCorner.CornerRadius = UDim.new(0, 14); sectionCorner.Parent = container
+		local sectionStroke = Instance.new("UIStroke"); sectionStroke.Color = Color3.fromRGB(150, 165, 190); sectionStroke.Transparency = 0.76; sectionStroke.Parent = container
 		return setmetatable({
 			page = page,
 			container = container.Container,
@@ -614,7 +608,7 @@ do
 		local container = self.container.Main
 		local topbar = container.TopBar
 		if self.position then
-			utility:Tween(container, {Size = UDim2.new(0, 460, 0, 320), Position = self.position}, 0.2)
+			utility:Tween(container, {Size = UDim2.new(0, 460, 0, 300), Position = self.position}, 0.2)
 			wait(0.2)
 			utility:Tween(topbar, {Size = UDim2.new(1, 0, 0, 38)}, 0.2)
 			wait(0.2)
@@ -625,7 +619,7 @@ do
 			container.ClipsDescendants = true
 			utility:Tween(topbar, {Size = UDim2.new(1, 0, 1, 0)}, 0.2)
 			wait(0.2)
-			utility:Tween(container, {Size = UDim2.new(0, 460, 0, 0), Position = self.position + UDim2.new(0, 0, 0, 320)}, 0.2)
+			utility:Tween(container, {Size = UDim2.new(0, 460, 0, 0), Position = self.position + UDim2.new(0, 0, 0, 300)}, 0.2)
 			wait(0.2)
 		end
 		self.toggling = false
@@ -638,32 +632,14 @@ do
 		local notification = utility:Create("Frame", {
 			Name = "Notification",
 			Parent = self.container,
-			BackgroundTransparency = 0.14,
-			BackgroundColor3 = Color3.fromRGB(30, 32, 40),
+			BackgroundTransparency = 0.10,
+			BackgroundColor3 = Color3.fromRGB(42, 46, 58),
 			Size = UDim2.new(0, 200, 0, 60),
 			ZIndex = 3,
 			ClipsDescendants = true
 		}, {
-			utility:Create("ImageLabel", {
-				Name = "Flash",
-				Size = UDim2.new(1, 0, 1, 0),
-				BackgroundTransparency = 1,
-				Image = "rbxassetid://4641149554",
-				ImageColor3 = themes.TextColor,
-				ImageTransparency = 0.9,
-				ZIndex = 5
-			}),
-			utility:Create("ImageLabel", {
-				Name = "Glow",
-				BackgroundTransparency = 1,
-				Position = UDim2.new(0, -15, 0, -15),
-				Size = UDim2.new(1, 30, 1, 30),
-				ZIndex = 2,
-				Image = "rbxassetid://5028857084",
-				ImageColor3 = themes.Glow,
-				ScaleType = Enum.ScaleType.Slice,
-				SliceCenter = Rect.new(24, 24, 276, 276)
-			}),
+
+
 			utility:Create("TextLabel", {
 				Name = "Title",
 				BackgroundTransparency = 1,
@@ -706,7 +682,7 @@ do
 			})
 		})
 		local notificationCorner = Instance.new("UICorner"); notificationCorner.CornerRadius = UDim.new(0, 14); notificationCorner.Parent = notification
-		local notificationStroke = Instance.new("UIStroke"); notificationStroke.Color = Color3.fromRGB(170, 180, 205); notificationStroke.Transparency = 0.72; notificationStroke.Thickness = 1; notificationStroke.Parent = notification
+		local notificationStroke = Instance.new("UIStroke"); notificationStroke.Color = Color3.fromRGB(170, 180, 205); notificationStroke.Transparency = 0.55; notificationStroke.Thickness = 1; notificationStroke.Parent = notification
 		utility:DraggingEnabled(notification)
 		title = title or "Notification"
 		text = text or ""
@@ -1669,13 +1645,13 @@ do
 		slider.MouseButton1Down:Connect(function(input)
 			dragging = true
 			while dragging do
-				utility:Tween(circle, {ImageTransparency = 0}, 0.1)
+				utility:Tween(circle, {BackgroundTransparency = 0.30}, 0.1)
 				value = self:updateSlider(slider, nil, nil, min, max, value)
 				callback(value)
 				utility:Wait()
 			end
 			wait(0.5)
-			utility:Tween(circle, {ImageTransparency = 1}, 0.2)
+			utility:Tween(circle, {BackgroundTransparency = 0.55}, 0.2)
 		end)
 		textbox.FocusLost:Connect(function()
 			if not tonumber(textbox.Text) then
@@ -1779,8 +1755,14 @@ do
 		table.insert(self.modules, dropdown)
 		local search = dropdown.Search
 		search.TextBox.Size = UDim2.new(1, -166, 1, 0)
-		local shellCorner = Instance.new("UICorner"); shellCorner.CornerRadius = UDim.new(0, 10); shellCorner.Parent = search
-		local listCorner = Instance.new("UICorner"); listCorner.CornerRadius = UDim.new(0, 10); listCorner.Parent = dropdown.List
+		search.BackgroundColor3 = Color3.fromRGB(42, 46, 58)
+		search.BackgroundTransparency = 0.16
+		local shellCorner = Instance.new("UICorner"); shellCorner.CornerRadius = UDim.new(0, 12); shellCorner.Parent = search
+		local shellStroke = Instance.new("UIStroke"); shellStroke.Color = Color3.fromRGB(155, 170, 195); shellStroke.Transparency = 0.78; shellStroke.Parent = search
+		dropdown.List.BackgroundColor3 = Color3.fromRGB(34, 38, 48)
+		dropdown.List.BackgroundTransparency = 0.12
+		local listCorner = Instance.new("UICorner"); listCorner.CornerRadius = UDim.new(0, 12); listCorner.Parent = dropdown.List
+		local listStroke = Instance.new("UIStroke"); listStroke.Color = Color3.fromRGB(155, 170, 195); listStroke.Transparency = 0.8; listStroke.Parent = dropdown.List
 		local selectedValue = utility:Create("TextLabel", {
 			Name = "SelectedValue", Parent = search, BackgroundTransparency = 1,
 			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -48, 0.5, 0),
@@ -1823,11 +1805,11 @@ do
 			local existingSections = focusedPage and #focusedPage.sections or 0
 			local sectionsRequired = #page.sections - existingSections
 			page:Resize()
-			for i, section in pairs(page.sections) do section.container.Parent.ImageTransparency = 0 end
+			for i, section in pairs(page.sections) do section.container.Parent.BackgroundTransparency = 0 end
 			if sectionsRequired < 0 then
 				for i = existingSections, #page.sections + 1, -1 do
 					local section = focusedPage.sections[i].container.Parent
-					utility:Tween(section, {ImageTransparency = 1}, 0.1)
+					utility:Tween(section, {BackgroundTransparency = 0.55}, 0.1)
 				end
 			end
 			wait(0.1)
@@ -1836,8 +1818,8 @@ do
 			if sectionsRequired > 0 then
 				for i = existingSections + 1, #page.sections do
 					local section = page.sections[i].container.Parent
-					section.ImageTransparency = 1
-					utility:Tween(section, {ImageTransparency = 0}, 0.05)
+					section.BackgroundTransparency = 0.55
+					utility:Tween(section, {BackgroundTransparency = 0.30}, 0.05)
 				end
 			end
 			wait(0.05)
