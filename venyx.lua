@@ -1118,7 +1118,7 @@ do
 			utility:Tween(presetFrame, {Size = isOpen and UDim2.new(0, 100, 0, #presets * 22) or UDim2.new(0, 100, 0, 0)}, 0.2)
 		end)
 		
-		keybind.Button.Text.MouseButton1Click:Connect(function()
+		keybind.Button.MouseButton1Click:Connect(function()
 			animate()
 			if self.binds[keybind].connection then return self:updateKeybind(keybind) end
 			if text.Text == "None" then
