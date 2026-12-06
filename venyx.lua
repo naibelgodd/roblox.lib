@@ -922,14 +922,34 @@ do
 			self:updateToggle(toggle, nil, active)
 			if callback then callback(active, function(v) active = v == true; self:updateToggle(toggle, nil, active) end) end
 		end)
-		toggle.SetBindMode = function(_, newMode)
+		-- Roblox Instances cannot be extended with custom Lua methods/properties.
+		-- Keep the controller functions in a section-owned registry instead.
+		self.toggleBindModeSetters = self.toggleBindModeSetters or setmetatable({}, {__mode = "k"})
+		self.toggleBindModeGetters = self.toggleBindModeGetters or setmetatable({}, {__mode = "k"})
+		self.toggleBindModeSetters[toggle] = function(newMode)
 			mode = tostring(newMode or "Toggle"):lower() == "hold" and "Hold" or "Toggle"
-			if mode == "Hold" and bindInfo then bindInfo.mode = "Hold" elseif bindInfo then bindInfo.mode = "Toggle" end
-			if mode == "Hold" and active then active = false; self:updateToggle(toggle, nil, false) end
+			if bindInfo then bindInfo.mode = mode end
+			if mode == "Hold" and active then
+				active = false
+				self:updateToggle(toggle, nil, false)
+				if callback then callback(false) end
+			end
 			return mode
 		end
-		toggle.GetBindMode = function() return mode end
+		self.toggleBindModeGetters[toggle] = function() return mode end
 		return toggle
+	end
+
+	function section:setToggleBindMode(toggle, newMode)
+		local setter = self.toggleBindModeSetters and self.toggleBindModeSetters[toggle]
+		if not setter then return nil, "Toggle không thuộc section này" end
+		return setter(newMode)
+	end
+
+	function section:getToggleBindMode(toggle)
+		local getter = self.toggleBindModeGetters and self.toggleBindModeGetters[toggle]
+		if not getter then return nil end
+		return getter()
 	end
 
 	function section:addTextbox(title, default, callback)
