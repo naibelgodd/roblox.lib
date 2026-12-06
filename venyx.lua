@@ -44,7 +44,19 @@ do
 		for i, module in pairs(children or {}) do
 			module.Parent = object
 		end
-		
+
+        -- Liquid Glass: round every visible UI surface consistently.
+        if object:IsA("Frame") or object:IsA("ImageButton") or object:IsA("ImageLabel")
+            or object:IsA("TextButton") or object:IsA("TextBox") then
+            local hasSurface = (object.BackgroundTransparency < 1)
+                or ((object:IsA("ImageButton") or object:IsA("ImageLabel")) and object.Image ~= "")
+            if hasSurface and not object:FindFirstChildOfClass("UICorner") then
+                local corner = Instance.new("UICorner")
+                corner.CornerRadius = UDim.new(0, object.Name == "Main" and 18 or 9)
+                corner.Parent = object
+            end
+        end
+
 		return object
 	end
 	
@@ -109,9 +121,16 @@ do
 		self.keybinds, self.keybindsEnded = {}, {}
 		self.ended = self.ended or {}
 		local function dispatch(bucket, key)
-			local list = bucket[key]
-			if list then for _, fn in ipairs(list) do task.spawn(fn) end end
-		end
+            local list = bucket[key]
+            -- Keep began/ended ordering deterministic; spawning both can race and
+            -- make Hold bindings appear to release before the physical input ends.
+            if list then
+                for _, fn in ipairs(list) do
+                    local ok, err = pcall(fn)
+                    if not ok then warn("[Venyx] Keybind callback error: " .. tostring(err)) end
+                end
+            end
+        end
 		input.InputBegan:Connect(function(obj, processed)
 			if processed and obj.UserInputType == Enum.UserInputType.Keyboard then return end
 			local key = obj.UserInputType == Enum.UserInputType.Keyboard and obj.KeyCode or obj.UserInputType
@@ -408,36 +427,47 @@ do
 				main.Size = savedSize or UDim2.new(0, 460, 0, 300)
 				expandButton.Text = "□"
 			end
-			if not instance._collapsed then instance._normalSize = main.Size end
-			instance._collapsed = true
+			if not instance._collapsed then
+                instance._normalSize = maximized and (savedSize or UDim2.new(0, 460, 0, 300)) or main.Size
+                instance._normalPosition = maximized and (savedPosition or UDim2.new(0.5, 0, 0.95, 0)) or main.Position
+            end
+            maximized = false
+            instance._collapsed = true
 			main.ClipsDescendants = true
 			utility:Tween(main, {Size = UDim2.new(0, main.AbsoluteSize.X, 0, 36)}, 0.2)
 		end)
 		expandButton.MouseButton1Click:Connect(function()
-			if not maximized then
-				savedSize = instance._collapsed and (instance._normalSize or UDim2.new(0, 460, 0, 300)) or main.Size
-				savedPosition = main.Position
-				local camera = workspace.CurrentCamera
-				local viewport = camera and camera.ViewportSize or Vector2.new(1280, 720)
-				local insetTop = 8
-				local targetW = math.max(280, viewport.X - 16)
-				local targetH = math.max(180, viewport.Y - insetTop - 12)
-				main.AnchorPoint = Vector2.new(0, 0)
-				main.Position = UDim2.new(0, 8, 0, insetTop)
-				main.Size = UDim2.new(0, 460, 0, 300)
-				utility:Tween(main, {Size = UDim2.new(0, targetW, 0, targetH)}, 0.22)
-				expandButton.Text = "▣"
-				maximized = true
-				instance._collapsed = false
-				main.ClipsDescendants = false
-			else
-				maximized = false
-				main.AnchorPoint = Vector2.new(0.5, 1)
-				main.Position = savedPosition or UDim2.new(0.5, 0, 0.95, 0)
-				utility:Tween(main, {Size = savedSize or UDim2.new(0, 460, 0, 300)}, 0.22)
-				expandButton.Text = "□"
-			end
-		end)
+            -- If collapsed, the green button restores the previous size and position.
+            if instance._collapsed then
+                instance._collapsed = false
+                maximized = false
+                main.ClipsDescendants = false
+                main.AnchorPoint = Vector2.new(0.5, 1)
+                main.Position = instance._normalPosition or UDim2.new(0.5, 0, 0.95, 0)
+                utility:Tween(main, {Size = instance._normalSize or UDim2.new(0, 460, 0, 300)}, 0.2)
+                expandButton.Text = "□"
+                return
+            end
+            if not maximized then
+                savedSize = main.Size
+                savedPosition = main.Position
+                local camera = workspace.CurrentCamera
+                local viewport = camera and camera.ViewportSize or Vector2.new(1280, 720)
+                local targetW = math.max(280, viewport.X - 16)
+                local targetH = math.max(180, viewport.Y - 20)
+                main.AnchorPoint = Vector2.new(0, 0)
+                main.Position = UDim2.new(0, 8, 0, 8)
+                utility:Tween(main, {Size = UDim2.new(0, targetW, 0, targetH)}, 0.22)
+                expandButton.Text = "▣"
+                maximized = true
+            else
+                maximized = false
+                main.AnchorPoint = Vector2.new(0.5, 1)
+                main.Position = savedPosition or UDim2.new(0.5, 0, 0.95, 0)
+                utility:Tween(main, {Size = savedSize or instance._normalSize or UDim2.new(0, 460, 0, 300)}, 0.22)
+                expandButton.Text = "□"
+            end
+        end)
 		local restoreConnection
 		restoreConnection = input.InputBegan:Connect(function(key, processed)
 			if key.KeyCode == Enum.KeyCode.RightShift and not processed and container.Parent then
@@ -1256,7 +1286,7 @@ do
 			Position = UDim2.new(0.75, 0, 0.400000006, 0),
 			Selectable = true,
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Size = UDim2.new(0, 162, 0, 169),
+			Size = UDim2.new(0, 220, 0, 220),
 			Image = "rbxassetid://5028857472",
 			ImageColor3 = themes.Background,
 			ScaleType = Enum.ScaleType.Slice,
@@ -1309,7 +1339,7 @@ do
 					Name = "Canvas",
 					BackgroundTransparency = 1,
 					BorderColor3 = themes.LightContrast,
-					Size = UDim2.new(1, 0, 0, 60),
+					Size = UDim2.new(1, 0, 0, 88),
 					AutoButtonColor = false,
 					Image = "rbxassetid://5108535320",
 					ImageColor3 = Color3.fromRGB(255, 0, 0),
@@ -1378,7 +1408,7 @@ do
 					Name = "Inputs",
 					BackgroundTransparency = 1,
 					Position = UDim2.new(0, 10, 0, 158),
-					Size = UDim2.new(1, 0, 0, 16)
+					Size = UDim2.new(1, 0, 0, 20)
 				}, {
 					utility:Create("UIListLayout", {
 						FillDirection = Enum.FillDirection.Horizontal,
@@ -1517,9 +1547,9 @@ do
 			task.spawn(function()
 				local phase = 0
 				while tab.Parent do
-					phase = (phase + 0.004) % 1
+					phase = (phase + 0.012) % 1
 					hueGradient.Rotation = phase * 360
-					task.wait(0.03)
+					task.wait(0.08)
 				end
 			end)
 		end
@@ -1619,13 +1649,13 @@ do
 				if self.page.library.activePicker and self.page.library.activePicker ~= animate then self.page.library.activePicker(nil, true) end
 				self.page.library.activePicker = animate
 				lastColor = Color3.fromHSV(hue, sat, brightness)
-				local x1, x2 = button.AbsoluteSize.X / 2, 162
+				local x1, x2 = button.AbsoluteSize.X / 2, 220
 				local px, py = button.AbsolutePosition.X, button.AbsolutePosition.Y
 				tab.ClipsDescendants = true
 				tab.Visible = true
 				tab.Size = UDim2.new(0, 0, 0, 0)
 				tab.Position = UDim2.new(0, x1 + x2 + px, 0, py)
-				utility:Tween(tab, {Size = UDim2.new(0, 162, 0, 169)}, 0.2)
+				utility:Tween(tab, {Size = UDim2.new(0, 220, 0, 220)}, 0.2)
 				wait(0.2)
 				tab.ClipsDescendants = false
 				canvasSize, canvasPosition = canvas.AbsoluteSize, canvas.AbsolutePosition
@@ -1747,16 +1777,17 @@ do
 		end
 		self:updateSlider(slider, nil, value, min, max)
 		utility:DraggingEnded(function() dragging = false end)
-		slider.MouseButton1Down:Connect(function(input)
+		slider.MouseButton1Down:Connect(function()
+            if dragging then return end
 			dragging = true
-			while dragging do
-				utility:Tween(circle, {BackgroundTransparency = 0.30}, 0.1)
+            utility:Tween(circle, {BackgroundTransparency = 0.30}, 0.1)
+			while dragging and slider.Parent do
+                local previous = value
 				value = self:updateSlider(slider, nil, nil, min, max, value)
-				callCallback(value)
+                if value ~= previous then callCallback(value) end
 				utility:Wait()
 			end
-			wait(0.5)
-			utility:Tween(circle, {BackgroundTransparency = 0.55}, 0.2)
+			utility:Tween(circle, {BackgroundTransparency = 0.55}, 0.15)
 		end)
 		textbox.FocusLost:Connect(function()
 			if not tonumber(textbox.Text) then
