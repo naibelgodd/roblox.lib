@@ -117,7 +117,7 @@ do
 			end
 		end
 		input.InputBegan:Connect(function(key, processed)
-			if processed then return end
+			if processed and key.UserInputType == Enum.UserInputType.Keyboard then return end
 			if key.UserInputType == Enum.UserInputType.Keyboard then
 				dispatch(key.KeyCode)
 			else
@@ -232,7 +232,7 @@ do
 				BackgroundTransparency = 1,
 				AnchorPoint = Vector2.new(0.5, 1),
 				Position = UDim2.new(0.5, 0, 0.95, 0), 
-				Size = UDim2.new(0, 511, 0, 428),
+				Size = UDim2.new(0, 460, 0, 320),
 				Image = "rbxassetid://4641149554",
 				ImageColor3 = themes.Background,
 				ScaleType = Enum.ScaleType.Slice,
@@ -329,21 +329,21 @@ do
 		-- Rounded floating status bar, kept separate from the main window.
 		local floating = utility:Create("Frame", {
 			Name = "FloatingBar", Parent = container, AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 18), Size = UDim2.new(0, 430, 0, 42),
-			BackgroundColor3 = Color3.fromRGB(22, 23, 29), BorderSizePixel = 0,
+			Position = UDim2.new(0.5, 0, 0, 12), Size = UDim2.new(0, 390, 0, 38),
+			BackgroundColor3 = Color3.fromRGB(28, 30, 38), BackgroundTransparency = 0.16, BorderSizePixel = 0,
 			ZIndex = 20, Active = true
 		})
 		round(floating, 18); stroke(floating, Color3.fromRGB(100, 105, 125), 0.25)
 		utility:Create("TextLabel", {
 			Name = "Account", Parent = floating, BackgroundTransparency = 1,
-			Position = UDim2.new(0, 14, 0, 0), Size = UDim2.new(0, 142, 1, 0),
+			Position = UDim2.new(0, 14, 0, 0), Size = UDim2.new(0, 132, 1, 0),
 			Font = Enum.Font.GothamSemibold, Text = player.DisplayName .. "  (@" .. player.Name .. ")",
 			TextColor3 = Color3.fromRGB(245, 245, 250), TextSize = 11,
 			TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 21
 		})
 		local status = utility:Create("TextLabel", {
 			Name = "Status", Parent = floating, BackgroundTransparency = 1,
-			Position = UDim2.new(0, 158, 0, 0), Size = UDim2.new(0, 108, 1, 0),
+			Position = UDim2.new(0, 140, 0, 0), Size = UDim2.new(0, 104, 1, 0),
 			Font = Enum.Font.Gotham, Text = "FPS: --  |  --:--:--",
 			TextColor3 = Color3.fromRGB(185, 190, 205), TextSize = 10,
 			TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 21
@@ -358,14 +358,14 @@ do
 			round(b, 99)
 			return b
 		end
-		local closeButton = circleButton("Close", Color3.fromRGB(245, 75, 82), 276, "×")
-		local hideButton = circleButton("Hide", Color3.fromRGB(250, 190, 65), 304, "−")
-		local expandButton = circleButton("Expand", Color3.fromRGB(70, 205, 125), 332, "+")
-		local bindsButton = circleButton("BindsToggle", Color3.fromRGB(95, 155, 245), 360, "↑")
+		local closeButton = circleButton("Close", Color3.fromRGB(245, 75, 82), 248, "×")
+		local hideButton = circleButton("Hide", Color3.fromRGB(250, 190, 65), 276, "−")
+		local expandButton = circleButton("Expand", Color3.fromRGB(70, 205, 125), 304, "+")
+		local bindsButton = circleButton("BindsToggle", Color3.fromRGB(95, 155, 245), 332, "⌄")
 		local bindsPanel = utility:Create("Frame", {
 			Name = "BoundKeysPanel", Parent = container, BackgroundColor3 = Color3.fromRGB(22, 23, 29),
-			BorderSizePixel = 0, Position = UDim2.new(0.5, -215, 0, 66), Size = UDim2.new(0, 430, 0, 0),
-			ClipsDescendants = true, Visible = true, ZIndex = 19
+			BorderSizePixel = 0, Position = UDim2.new(0.5, -195, 0, 56), Size = UDim2.new(0, 390, 0, 0),
+			ClipsDescendants = true, Visible = false, ZIndex = 19
 		})
 		round(bindsPanel, 12); stroke(bindsPanel, Color3.fromRGB(100, 105, 125), 0.35)
 		local bindsLayout = Instance.new("UIListLayout")
@@ -389,14 +389,17 @@ do
 					})
 				end
 			end
-			bindsPanel.Size = UDim2.new(0, 430, 0, math.min(count, 5) * 26 + 8)
+			bindsPanel.Size = UDim2.new(0, 390, 0, math.min(count, 5) * 26 + 8)
 		end
 		local showBinds = false
 		bindsButton.MouseButton1Click:Connect(function()
 			showBinds = not showBinds
 			bindsButton.Text = showBinds and "↓" or "↑"
-			utility:Tween(bindsPanel, {Size = UDim2.new(0, 430, 0, showBinds and (math.min(#bindRows, 5) * 26 + 8) or 0)}, 0.2)
 			bindsPanel.Visible = true
+			local count = 0
+			for _, item in ipairs(bindRows) do if item.key and item.key ~= "None" then count += 1 end end
+			utility:Tween(bindsPanel, {Size = UDim2.new(0, 390, 0, showBinds and (math.min(count, 5) * 26 + 8) or 0)}, 0.2)
+			if not showBinds then task.delay(0.22, function() if bindsPanel.Parent and not showBinds then bindsPanel.Visible = false end end) end
 		end)
 		closeButton.MouseButton1Click:Connect(function()
 			utility:Tween(floating, {BackgroundTransparency = 1}, 0.15)
@@ -408,7 +411,7 @@ do
 		end)
 		expandButton.MouseButton1Click:Connect(function()
 			main.Visible = true
-			utility:Tween(main, {Size = UDim2.new(0, 511, 0, 428)}, 0.22)
+			utility:Tween(main, {Size = UDim2.new(0, 460, 0, 320)}, 0.22)
 			expandButton.Visible = false
 		end)
 		expandButton.Visible = false
@@ -493,8 +496,8 @@ do
 			Active = true,
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
-			Position = UDim2.new(0, 10, 0, 46),
-			Size = UDim2.new(1, -20, 1, -96), -- Adjusted for floating bar
+			Position = UDim2.new(0, 10, 0, 44),
+			Size = UDim2.new(1, -20, 1, -86), -- Compact content area
 			CanvasSize = UDim2.new(0, 0, 0, 466),
 			ScrollBarThickness = 3,
 			ScrollBarImageColor3 = themes.DarkContrast,
@@ -572,6 +575,7 @@ do
 		local button = page.button
 		
 		table.insert(self.pages, page)
+		if #self.pages == 1 then self:SelectPage(page, true) end
 
 		button.MouseButton1Click:Connect(function()
 			self:SelectPage(page, true)
@@ -593,7 +597,7 @@ do
 	function library:setTheme(theme, color3)
 		themes[theme] = color3
 		
-		for property, objects in pairs(objects[theme]) do
+		for property, objects in pairs(objects[theme] or {}) do
 			for i, object in pairs(objects) do
 				if not object.Parent or (object.Name == "Button" and object.Parent.Name == "ColorPicker") then
 					objects[i] = nil
@@ -610,7 +614,7 @@ do
 		local container = self.container.Main
 		local topbar = container.TopBar
 		if self.position then
-			utility:Tween(container, {Size = UDim2.new(0, 511, 0, 428), Position = self.position}, 0.2)
+			utility:Tween(container, {Size = UDim2.new(0, 460, 0, 320), Position = self.position}, 0.2)
 			wait(0.2)
 			utility:Tween(topbar, {Size = UDim2.new(1, 0, 0, 38)}, 0.2)
 			wait(0.2)
@@ -621,7 +625,7 @@ do
 			container.ClipsDescendants = true
 			utility:Tween(topbar, {Size = UDim2.new(1, 0, 1, 0)}, 0.2)
 			wait(0.2)
-			utility:Tween(container, {Size = UDim2.new(0, 511, 0, 0), Position = self.position + UDim2.new(0, 0, 0, 428)}, 0.2)
+			utility:Tween(container, {Size = UDim2.new(0, 460, 0, 0), Position = self.position + UDim2.new(0, 0, 0, 320)}, 0.2)
 			wait(0.2)
 		end
 		self.toggling = false
@@ -631,15 +635,12 @@ do
 		if self.activeNotification then
 			self.activeNotification = self.activeNotification()
 		end
-		local notification = utility:Create("ImageLabel", {
+		local notification = utility:Create("Frame", {
 			Name = "Notification",
 			Parent = self.container,
-			BackgroundTransparency = 1,
+			BackgroundTransparency = 0.14,
+			BackgroundColor3 = Color3.fromRGB(30, 32, 40),
 			Size = UDim2.new(0, 200, 0, 60),
-			Image = "rbxassetid://5028857472",
-			ImageColor3 = themes.Background,
-			ScaleType = Enum.ScaleType.Slice,
-			SliceCenter = Rect.new(4, 4, 296, 296),
 			ZIndex = 3,
 			ClipsDescendants = true
 		}, {
@@ -649,6 +650,7 @@ do
 				BackgroundTransparency = 1,
 				Image = "rbxassetid://4641149554",
 				ImageColor3 = themes.TextColor,
+				ImageTransparency = 0.9,
 				ZIndex = 5
 			}),
 			utility:Create("ImageLabel", {
@@ -703,6 +705,8 @@ do
 				ZIndex = 4
 			})
 		})
+		local notificationCorner = Instance.new("UICorner"); notificationCorner.CornerRadius = UDim.new(0, 14); notificationCorner.Parent = notification
+		local notificationStroke = Instance.new("UIStroke"); notificationStroke.Color = Color3.fromRGB(170, 180, 205); notificationStroke.Transparency = 0.72; notificationStroke.Thickness = 1; notificationStroke.Parent = notification
 		utility:DraggingEnabled(notification)
 		title = title or "Notification"
 		text = text or ""
@@ -787,113 +791,93 @@ do
 	end
 	
 	-- Added Keybind to Toggle
+
 	function section:addToggle(title, default, callback, keybindDefault, keybindCallback)
 		local toggle = utility:Create("ImageButton", {
-			Name = "Toggle",
-			Parent = self.container,
-			BackgroundTransparency = 1,
-			BorderSizePixel = 0,
-			Size = UDim2.new(1, 0, 0, 30),
-			ZIndex = 2,
-			Image = "rbxassetid://5028857472",
-			ImageColor3 = themes.DarkContrast,
-			ScaleType = Enum.ScaleType.Slice,
-			SliceCenter = Rect.new(2, 2, 298, 298)
-		},{
+			Name = "Toggle", Parent = self.container, BackgroundTransparency = 1,
+			BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 32), ZIndex = 2,
+			Image = "rbxassetid://5028857472", ImageColor3 = themes.DarkContrast,
+			ScaleType = Enum.ScaleType.Slice, SliceCenter = Rect.new(2, 2, 298, 298)
+		}, {
 			utility:Create("TextLabel", {
-				Name = "Title",
-				AnchorPoint = Vector2.new(0, 0.5),
-				BackgroundTransparency = 1,
-				Position = UDim2.new(0, 10, 0.5, 1),
-				Size = UDim2.new(0.5, 0, 1, 0),
-				ZIndex = 3,
-				Font = Enum.Font.Gotham,
-				Text = title,
-				TextColor3 = themes.TextColor,
-				TextSize = 12,
-				TextTransparency = 0.10000000149012,
-				TextXAlignment = Enum.TextXAlignment.Left
+				Name = "Title", AnchorPoint = Vector2.new(0, 0.5),
+				BackgroundTransparency = 1, Position = UDim2.new(0, 10, 0.5, 0),
+				Size = UDim2.new(0.55, 0, 1, 0), ZIndex = 3,
+				Font = Enum.Font.Gotham, Text = title, TextColor3 = themes.TextColor,
+				TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left
 			}),
 			utility:Create("ImageLabel", {
-				Name = "Button",
-				BackgroundTransparency = 1,
-				BorderSizePixel = 0,
-				Position = UDim2.new(1, -50, 0.5, -8),
-				Size = UDim2.new(0, 40, 0, 16),
-				ZIndex = 2,
-				Image = "rbxassetid://5028857472",
-				ImageColor3 = themes.LightContrast,
-				ScaleType = Enum.ScaleType.Slice,
+				Name = "Button", BackgroundTransparency = 1, BorderSizePixel = 0,
+				Position = UDim2.new(1, -50, 0.5, -8), Size = UDim2.new(0, 40, 0, 16),
+				ZIndex = 2, Image = "rbxassetid://5028857472",
+				ImageColor3 = themes.LightContrast, ScaleType = Enum.ScaleType.Slice,
 				SliceCenter = Rect.new(2, 2, 298, 298)
 			}, {
 				utility:Create("ImageLabel", {
-					Name = "Frame",
-					BackgroundTransparency = 1,
-					Position = UDim2.new(0, 2, 0.5, -6),
-					Size = UDim2.new(1, -22, 1, -4),
-					ZIndex = 2,
-					Image = "rbxassetid://5028857472",
-					ImageColor3 = themes.TextColor,
-					ScaleType = Enum.ScaleType.Slice,
+					Name = "Frame", BackgroundTransparency = 1,
+					Position = UDim2.new(0, 2, 0.5, -6), Size = UDim2.new(0, 14, 0, 12),
+					ZIndex = 3, Image = "rbxassetid://5028857472",
+					ImageColor3 = themes.TextColor, ScaleType = Enum.ScaleType.Slice,
 					SliceCenter = Rect.new(2, 2, 298, 298)
 				})
 			})
 		})
-		
+		local active = default == true
+		local bindInfo, bindConnection, currentKey, capturing
+		local keybindBtn
 		if keybindDefault then
-			local keybindBtn = utility:Create("ImageButton", {
-				Name = "Keybind",
-				BackgroundTransparency = 1,
-				Position = UDim2.new(1, -95, 0.5, -8),
-				Size = UDim2.new(0, 40, 0, 16),
-				ZIndex = 2,
-				Image = "rbxassetid://5028857472",
-				ImageColor3 = themes.LightContrast,
-				ScaleType = Enum.ScaleType.Slice,
-				SliceCenter = Rect.new(2, 2, 298, 298)
-			}, {
-				utility:Create("TextLabel", {
-					Name = "Text",
-					BackgroundTransparency = 1,
-					Size = UDim2.new(1, 0, 1, 0),
-					ZIndex = 3,
-					Font = Enum.Font.GothamSemibold,
-					Text = keybindDefault.Name,
-					TextColor3 = themes.TextColor,
-					TextSize = 10
-				})
+			keybindBtn = utility:Create("TextButton", {
+				Name = "Keybind", Parent = toggle, BackgroundColor3 = Color3.fromRGB(40, 42, 52),
+				BackgroundTransparency = 0.12, BorderSizePixel = 0,
+				Position = UDim2.new(1, -104, 0.5, -9), Size = UDim2.new(0, 44, 0, 18),
+				ZIndex = 4, AutoButtonColor = false, Text = keybindDefault.Name,
+				TextColor3 = Color3.fromRGB(220, 224, 235), TextSize = 10,
+				Font = Enum.Font.GothamSemibold
 			})
-			toggle.Button.Position = UDim2.new(1, -50, 0.5, -8)
-			keybindBtn.Parent = toggle
-			
-			keybindBtn.MouseButton1Click:Connect(function()
-				utility:Pop(keybindBtn, 10)
-				keybindBtn.Text.Text = "Nhấn phím/chuột..."
-				local key = utility:KeyPressed()
-				local picked = key.UserInputType == Enum.UserInputType.Keyboard and key.KeyCode or key.UserInputType
-				keybindBtn.Text.Text = picked.Name
-				if keybindCallback then keybindCallback(picked) end
-			end)
-			if keybindCallback then keybindCallback(keybindDefault) end
+			local corner = Instance.new("UICorner"); corner.CornerRadius = UDim.new(0, 6); corner.Parent = keybindBtn
+			currentKey = keybindDefault
+			bindInfo = {title = title, key = currentKey.Name}
 			local ownerLibrary = self.page.library
-			local bindInfo = {title = title, key = keybindDefault.Name}
-			table.insert(ownerLibrary.boundKeys or {}, bindInfo)
-			if ownerLibrary.refreshBoundKeys then ownerLibrary.refreshBoundKeys() end
+			table.insert(ownerLibrary.boundKeys, bindInfo)
+			local function setKey(key)
+				if bindConnection then bindConnection:UnBind(); bindConnection = nil end
+				currentKey = key
+				keybindBtn.Text = key and key.Name or "None"
+				bindInfo.key = key and key.Name or "None"
+				if key then
+					bindConnection = utility:BindToKey(key, function()
+						active = not active
+						self:updateToggle(toggle, nil, active)
+						if callback then callback(active, function(v) active = v == true; self:updateToggle(toggle, nil, active) end) end
+					end)
+				end
+				if ownerLibrary.refreshBoundKeys then ownerLibrary.refreshBoundKeys() end
+				if keybindCallback then keybindCallback(key) end
+			end
+			setKey(keybindDefault)
+			keybindBtn.MouseButton1Click:Connect(function()
+				if capturing then return end
+				capturing = true
+				keybindBtn.Text = "..."
+				task.spawn(function()
+					local captured = utility:KeyPressed()
+					local picked = captured.UserInputType == Enum.UserInputType.Keyboard and captured.KeyCode or captured.UserInputType
+					if keybindBtn.Parent then setKey(picked) end
+					capturing = false
+				end)
+			end)
 		end
-		
 		table.insert(self.modules, toggle)
-		local active = default
 		self:updateToggle(toggle, nil, active)
 		toggle.MouseButton1Click:Connect(function()
+			if capturing then return end
 			active = not active
 			self:updateToggle(toggle, nil, active)
-			if callback then
-				callback(active, function(...) self:updateToggle(toggle, ...) end)
-			end
+			if callback then callback(active, function(v) active = v == true; self:updateToggle(toggle, nil, active) end) end
 		end)
 		return toggle
 	end
-	
+
 	function section:addTextbox(title, default, callback)
 		local textbox = utility:Create("ImageButton", {
 			Name = "Textbox",
@@ -921,7 +905,7 @@ do
 				TextTransparency = 0.10000000149012,
 				TextXAlignment = Enum.TextXAlignment.Left
 			}),
-			utility:Create("ImageLabel", {
+			utility:Create("ImageButton", {
 				Name = "Button",
 				BackgroundTransparency = 1,
 				Position = UDim2.new(1, -110, 0.5, -8),
@@ -1005,7 +989,7 @@ do
 				TextTransparency = 0.10000000149012,
 				TextXAlignment = Enum.TextXAlignment.Left
 			}),
-			utility:Create("ImageLabel", {
+			utility:Create("ImageButton", {
 				Name = "Button",
 				BackgroundTransparency = 1,
 				Position = UDim2.new(1, -110, 0.5, -8),
@@ -1050,12 +1034,10 @@ do
 		end}
 		if default and callback then self:updateKeybind(keybind, nil, default) end
 		local ownerLibrary = self.page.library
+		ownerLibrary.boundKeys = ownerLibrary.boundKeys or {}
 		local bindInfo = {title = title, key = default and default.Name or "None"}
-		table.insert(ownerLibrary.boundKeys or {}, bindInfo)
+		table.insert(ownerLibrary.boundKeys, bindInfo)
 		if ownerLibrary.refreshBoundKeys then ownerLibrary.refreshBoundKeys() end
-		local originalUpdate = self.updateKeybind
-		local oldChanged = changedCallback
-		keybind:GetPropertyChangedSignal("Name"):Connect(function() end)
 		
 		-- Dropdown for Presets
 		local presetFrame = utility:Create("ImageLabel", {
@@ -1112,23 +1094,34 @@ do
 			end)
 		end
 		
-		keybind.Button.Arrow.MouseButton1Click:Connect(function()
-			isOpen = not isOpen
-			presetFrame.Visible = isOpen
-			utility:Tween(presetFrame, {Size = isOpen and UDim2.new(0, 100, 0, #presets * 22) or UDim2.new(0, 100, 0, 0)}, 0.2)
-		end)
+		local arrow = keybind.Button:FindFirstChild("Arrow")
+		if arrow and arrow:IsA("GuiButton") then
+			arrow.MouseButton1Click:Connect(function()
+				isOpen = not isOpen
+				presetFrame.Visible = isOpen
+				utility:Tween(presetFrame, {Size = isOpen and UDim2.new(0, 100, 0, #presets * 22) or UDim2.new(0, 100, 0, 0)}, 0.2)
+			end)
+		end
 		
-		keybind.Button.MouseButton1Click:Connect(function()
+		-- InputBegan is supported by GuiObjects including TextLabel/ImageLabel.
+		-- MouseButton1Click is intentionally avoided because it only exists on GuiButtons.
+		local isCapturing = false
+		text.InputBegan:Connect(function(input)
+			if input.UserInputType ~= Enum.UserInputType.MouseButton1 or isCapturing then return end
+			isCapturing = true
 			animate()
-			if self.binds[keybind].connection then return self:updateKeybind(keybind) end
-			if text.Text == "None" then
-				text.Text = "..."
-				local key = utility:KeyPressed()
-				local picked = key.UserInputType == Enum.UserInputType.Keyboard and key.KeyCode or key.UserInputType
-				self:updateKeybind(keybind, nil, picked)
+			text.Text = "..."
+			task.spawn(function()
+				local captured = utility:KeyPressed()
+				local picked = captured.UserInputType == Enum.UserInputType.Keyboard and captured.KeyCode or captured.UserInputType
+				if picked == Enum.KeyCode.Escape then picked = nil end
+				if keybind.Parent then
+					self:updateKeybind(keybind, nil, picked)
+					if changedCallback then changedCallback(picked, function(...) self:updateKeybind(keybind, ...) end) end
+				end
 				animate()
-				if changedCallback then changedCallback(picked, function(...) self:updateKeybind(keybind, ...) end) end
-			end
+				isCapturing = false
+			end)
 		end)
 		
 		return keybind
@@ -1438,7 +1431,7 @@ do
 		})
 		
 		utility:DraggingEnabled(tab)
-		local hueGradient = color:FindFirstChildOfClass("UIGradient")
+		local hueGradient = tab.Container.Color:FindFirstChildOfClass("UIGradient")
 		if hueGradient then
 			task.spawn(function()
 				local phase = 0
@@ -1797,6 +1790,7 @@ do
 		})
 		local focused
 		list = list or {}
+		local allOptions = table.clone(list)
 		search.Button.MouseButton1Click:Connect(function()
 			if search.Button.Rotation == 0 then self:updateDropdown(dropdown, nil, list, callback)
 			else self:updateDropdown(dropdown, nil, nil, callback) end
@@ -1808,9 +1802,8 @@ do
 		search.TextBox.FocusLost:Connect(function() focused = false end)
 		search.TextBox:GetPropertyChangedSignal("Text"):Connect(function()
 			if focused then
-				local list = utility:Sort(search.TextBox.Text, list)
-				list = #list ~= 0 and list 
-				self:updateDropdown(dropdown, nil, list, callback)
+				local filtered = utility:Sort(search.TextBox.Text, allOptions)
+				self:updateDropdown(dropdown, nil, filtered, callback)
 			end
 		end)
 		dropdown:GetPropertyChangedSignal("Size"):Connect(function() self:Resize() end)
@@ -1954,7 +1947,7 @@ do
 		utility:Tween(tab.Container.Canvas.Cursor, {Position = UDim2.new(sat, 0, 1 - brightness)}, 0.5)
 		for i, container in pairs(tab.Container.Inputs:GetChildren()) do
 			if container:IsA("ImageLabel") then
-				local value = math.clamp(color3[container.Name], 0, 1) * 255
+				local value = math.clamp(color3[container.Name:lower()], 0, 1) * 255
 				container.Textbox.Text = math.floor(value)
 			end
 		end
@@ -1964,8 +1957,8 @@ do
 		slider = self:getModule(slider)
 		if title then slider.Title.Text = title end
 		local bar = slider.Slider.Bar
-		local percent = (mouse.X - bar.AbsolutePosition.X) / bar.AbsoluteSize.X
-		if value then percent = (value - min) / (max - min) end
+		local percent = bar.AbsoluteSize.X > 0 and (mouse.X - bar.AbsolutePosition.X) / bar.AbsoluteSize.X or 0
+		if value then percent = (max ~= min) and ((value - min) / (max - min)) or 0 end
 		percent = math.clamp(percent, 0, 1)
 		value = value or math.floor(min + (max - min) * percent)
 		slider.TextBox.Text = value
@@ -2003,20 +1996,20 @@ do
 					Text = value,
 					TextColor3 = themes.TextColor,
 					TextSize = 12,
-					TextXAlignment = "Left",
+					TextXAlignment = Enum.TextXAlignment.Left,
 					TextTransparency = 0.10000000149012
 				})
 			})
 			local optionCorner = Instance.new("UICorner"); optionCorner.CornerRadius = UDim.new(0, 8); optionCorner.Parent = button
 			button.MouseButton1Click:Connect(function()
-				selectedValue.Text = tostring(value)
-				selectedValue.TextColor3 = themes.TextColor
+				local selectedValue = dropdown.Search:FindFirstChild("SelectedValue")
+				if selectedValue then selectedValue.Text = tostring(value); selectedValue.TextColor3 = themes.TextColor end
 				if callback then
 					callback(value, function(...) self:updateDropdown(dropdown, ...) end)
 				end
 				self:updateDropdown(dropdown, value, nil, callback)
 				local libraryObject = self.page.library
-				if libraryObject.Notify then libraryObject:Notify("Đã chọn", tostring(title) .. ": " .. tostring(value)) end
+				if libraryObject.Notify then libraryObject:Notify("Đã chọn", tostring(dropdown.Search.TextBox.Text) .. ": " .. tostring(value)) end
 			end)
 			entries = entries + 1
 		end
