@@ -108,51 +108,63 @@ do
 	function utility:InitializeKeybind()
 		self.keybinds = {}
 		self.ended = {}
-		
-		input.InputBegan:Connect(function(key)
-			if self.keybinds[key.KeyCode] then
-				for i, bind in pairs(self.keybinds[key.KeyCode]) do
-					bind()
+		local function dispatch(key)
+			local list = self.keybinds[key]
+			if list then
+				for _, callback in ipairs(list) do
+					task.spawn(callback)
 				end
 			end
+		end
+		input.InputBegan:Connect(function(key, processed)
+			if processed then return end
+			if key.UserInputType == Enum.UserInputType.Keyboard then
+				dispatch(key.KeyCode)
+			else
+				dispatch(key.UserInputType)
+			end
 		end)
-		
 		input.InputEnded:Connect(function(key)
-			if key.UserInputType == Enum.UserInputType.MouseButton1 then
-				for i, callback in pairs(self.ended) do
-					callback()
-				end
+			if key.UserInputType == Enum.UserInputType.MouseButton1 or key.UserInputType == Enum.UserInputType.MouseButton2 then
+				for _, callback in ipairs(self.ended) do task.spawn(callback) end
 			end
 		end)
 	end
-	
+
 	function utility:BindToKey(key, callback)
-		 
 		self.keybinds[key] = self.keybinds[key] or {}
-		
 		table.insert(self.keybinds[key], callback)
-		
+		local active = true
 		return {
 			UnBind = function()
-				for i, bind in pairs(self.keybinds[key]) do
-					if bind == callback then
-						table.remove(self.keybinds[key], i)
+				if not active then return end
+				active = false
+				local list = self.keybinds[key]
+				if list then
+					for i = #list, 1, -1 do
+						if list[i] == callback then table.remove(list, i) end
 					end
+					if #list == 0 then self.keybinds[key] = nil end
 				end
 			end
 		}
 	end
 	
 	function utility:KeyPressed()
-		local key = input.InputBegan:Wait()
-		
-		while key.UserInputType ~= Enum.UserInputType.Keyboard	 do
-			key = input.InputBegan:Wait()
+		while true do
+			local key = input.InputBegan:Wait()
+			if key.UserInputType == Enum.UserInputType.Keyboard
+				or key.UserInputType == Enum.UserInputType.MouseButton1
+				or key.UserInputType == Enum.UserInputType.MouseButton2 then
+				task.wait()
+				return key
+			end
 		end
-		
-		wait() 
-		
-		return key
+	end
+
+	function utility:InputName(key)
+		if typeof(key) ~= "EnumItem" then return "None" end
+		return key.Name
 	end
 	
 	function utility:DraggingEnabled(frame, parent)
@@ -297,12 +309,155 @@ do
 		
 		utility:InitializeKeybind()
 		utility:DraggingEnabled(container.Main.TopBar, container.Main)
-		
-		return setmetatable({
+
+		local main = container.Main
+		local round = function(object, radius)
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(0, radius or 12)
+			corner.Parent = object
+			return corner
+		end
+		local stroke = function(object, color, transparency)
+			local line = Instance.new("UIStroke")
+			line.Color = color or Color3.fromRGB(70, 70, 80)
+			line.Transparency = transparency or 0.35
+			line.Thickness = 1
+			line.Parent = object
+			return line
+		end
+
+		-- Rounded floating status bar, kept separate from the main window.
+		local floating = utility:Create("Frame", {
+			Name = "FloatingBar", Parent = container, AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 18), Size = UDim2.new(0, 430, 0, 42),
+			BackgroundColor3 = Color3.fromRGB(22, 23, 29), BorderSizePixel = 0,
+			ZIndex = 20, Active = true
+		})
+		round(floating, 18); stroke(floating, Color3.fromRGB(100, 105, 125), 0.25)
+		utility:Create("TextLabel", {
+			Name = "Account", Parent = floating, BackgroundTransparency = 1,
+			Position = UDim2.new(0, 14, 0, 0), Size = UDim2.new(0, 142, 1, 0),
+			Font = Enum.Font.GothamSemibold, Text = player.DisplayName .. "  (@" .. player.Name .. ")",
+			TextColor3 = Color3.fromRGB(245, 245, 250), TextSize = 11,
+			TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 21
+		})
+		local status = utility:Create("TextLabel", {
+			Name = "Status", Parent = floating, BackgroundTransparency = 1,
+			Position = UDim2.new(0, 158, 0, 0), Size = UDim2.new(0, 108, 1, 0),
+			Font = Enum.Font.Gotham, Text = "FPS: --  |  --:--:--",
+			TextColor3 = Color3.fromRGB(185, 190, 205), TextSize = 10,
+			TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 21
+		})
+		local function circleButton(name, color, x, label)
+			local b = utility:Create("TextButton", {
+				Name = name, Parent = floating, Position = UDim2.new(0, x, 0.5, -11),
+				Size = UDim2.new(0, 22, 0, 22), BackgroundColor3 = color,
+				BorderSizePixel = 0, Text = label, TextColor3 = Color3.fromRGB(25, 25, 30),
+				Font = Enum.Font.GothamBold, TextSize = 11, AutoButtonColor = true, ZIndex = 22
+			})
+			round(b, 99)
+			return b
+		end
+		local closeButton = circleButton("Close", Color3.fromRGB(245, 75, 82), 276, "×")
+		local hideButton = circleButton("Hide", Color3.fromRGB(250, 190, 65), 304, "−")
+		local expandButton = circleButton("Expand", Color3.fromRGB(70, 205, 125), 332, "+")
+		local bindsButton = circleButton("BindsToggle", Color3.fromRGB(95, 155, 245), 360, "↑")
+		local bindsPanel = utility:Create("Frame", {
+			Name = "BoundKeysPanel", Parent = container, BackgroundColor3 = Color3.fromRGB(22, 23, 29),
+			BorderSizePixel = 0, Position = UDim2.new(0.5, -215, 0, 66), Size = UDim2.new(0, 430, 0, 0),
+			ClipsDescendants = true, Visible = true, ZIndex = 19
+		})
+		round(bindsPanel, 12); stroke(bindsPanel, Color3.fromRGB(100, 105, 125), 0.35)
+		local bindsLayout = Instance.new("UIListLayout")
+		bindsLayout.Padding = UDim.new(0, 4); bindsLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		bindsLayout.Parent = bindsPanel
+		local bindRows = {}
+		local function refreshBinds()
+			for _, row in ipairs(bindsPanel:GetChildren()) do
+				if row:IsA("TextLabel") then row:Destroy() end
+			end
+			local count = 0
+			for _, item in ipairs(bindRows) do
+				if item.key and item.key ~= "None" then
+					count += 1
+					local row = utility:Create("TextLabel", {
+						Parent = bindsPanel, BackgroundTransparency = 1, Size = UDim2.new(1, -16, 0, 22),
+						Position = UDim2.new(0, 8, 0, 0), Font = Enum.Font.Gotham,
+						Text = item.title .. "     [" .. item.key .. "]",
+						TextColor3 = Color3.fromRGB(225, 228, 238), TextSize = 11,
+						TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 20
+					})
+				end
+			end
+			bindsPanel.Size = UDim2.new(0, 430, 0, math.min(count, 5) * 26 + 8)
+		end
+		local showBinds = false
+		bindsButton.MouseButton1Click:Connect(function()
+			showBinds = not showBinds
+			bindsButton.Text = showBinds and "↓" or "↑"
+			utility:Tween(bindsPanel, {Size = UDim2.new(0, 430, 0, showBinds and (math.min(#bindRows, 5) * 26 + 8) or 0)}, 0.2)
+			bindsPanel.Visible = true
+		end)
+		closeButton.MouseButton1Click:Connect(function()
+			utility:Tween(floating, {BackgroundTransparency = 1}, 0.15)
+			container:Destroy()
+		end)
+		hideButton.MouseButton1Click:Connect(function()
+			main.Visible = false
+			expandButton.Visible = true
+		end)
+		expandButton.MouseButton1Click:Connect(function()
+			main.Visible = true
+			utility:Tween(main, {Size = UDim2.new(0, 511, 0, 428)}, 0.22)
+			expandButton.Visible = false
+		end)
+		expandButton.Visible = false
+		utility:DraggingEnabled(floating, floating)
+		local frames, elapsed = 0, 0
+		run.RenderStepped:Connect(function(dt)
+			frames += 1; elapsed += dt
+			if elapsed >= 0.5 and status.Parent then
+				local fps = math.floor(frames / elapsed + 0.5)
+				local vn = os.date("!*t", os.time() + 7 * 60 * 60)
+				status.Text = string.format("FPS: %d  |  %02d:%02d:%02d", fps, vn.hour, vn.min, vn.sec)
+				frames, elapsed = 0, 0
+			end
+		end)
+
+		-- Welcome splash with Vietnam-time greeting.
+		local vn = os.date("!*t", os.time() + 7 * 60 * 60)
+		local greeting = (vn.hour >= 0 and vn.hour < 1) and "Good morning"
+			or (vn.hour >= 1 and vn.hour < 6) and "Good afternoon" or "Good night"
+		local welcome = utility:Create("Frame", {
+			Name = "Welcome", Parent = container, AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(0, 300, 0, 100),
+			BackgroundColor3 = Color3.fromRGB(22, 23, 29), BorderSizePixel = 0, ZIndex = 50
+		}, {
+			utility:Create("TextLabel", {
+				Name = "Message", BackgroundTransparency = 1, Position = UDim2.new(0, 12, 0, 12),
+				Size = UDim2.new(1, -24, 1, -24), Font = Enum.Font.GothamBold,
+				Text = greeting .. ", " .. player.Name .. "!", TextColor3 = Color3.fromRGB(245, 245, 250),
+				TextSize = 17, TextWrapped = true, ZIndex = 51
+			})
+		})
+		round(welcome, 18); stroke(welcome, Color3.fromRGB(100, 105, 125), 0.2)
+		task.delay(2.2, function()
+			if welcome.Parent then
+				utility:Tween(welcome, {BackgroundTransparency = 1, Size = UDim2.new(0, 270, 0, 80)}, 0.25)
+				task.wait(0.28)
+				if welcome.Parent then welcome:Destroy() end
+			end
+		end)
+
+		local instance = setmetatable({
 			container = container,
 			pagesContainer = container.Main.Tabs.Pages_Container,
-			pages = {}
+			pages = {},
+			floatingBar = floating,
+			boundKeys = bindRows,
+			refreshBoundKeys = refreshBinds
 		}, library)
+		return instance
 	end
 	
 	function page.new(library, title, icon)
@@ -399,6 +554,8 @@ do
 			})
 		})
 		
+		local sectionCorner = Instance.new("UICorner"); sectionCorner.CornerRadius = UDim.new(0, 12); sectionCorner.Parent = container
+		local sectionStroke = Instance.new("UIStroke"); sectionStroke.Color = Color3.fromRGB(70, 75, 90); sectionStroke.Transparency = 0.65; sectionStroke.Parent = container
 		return setmetatable({
 			page = page,
 			container = container.Container,
@@ -684,7 +841,7 @@ do
 		})
 		
 		if keybindDefault then
-			local keybindBtn = utility:Create("ImageLabel", {
+			local keybindBtn = utility:Create("ImageButton", {
 				Name = "Keybind",
 				BackgroundTransparency = 1,
 				Position = UDim2.new(1, -95, 0.5, -8),
@@ -711,12 +868,17 @@ do
 			
 			keybindBtn.MouseButton1Click:Connect(function()
 				utility:Pop(keybindBtn, 10)
-				keybindBtn.Text.Text = "..."
+				keybindBtn.Text.Text = "Nhấn phím/chuột..."
 				local key = utility:KeyPressed()
-				keybindBtn.Text.Text = key.KeyCode.Name
-				if keybindCallback then keybindCallback(key.KeyCode) end
+				local picked = key.UserInputType == Enum.UserInputType.Keyboard and key.KeyCode or key.UserInputType
+				keybindBtn.Text.Text = picked.Name
+				if keybindCallback then keybindCallback(picked) end
 			end)
 			if keybindCallback then keybindCallback(keybindDefault) end
+			local ownerLibrary = self.page.library
+			local bindInfo = {title = title, key = keybindDefault.Name}
+			table.insert(ownerLibrary.boundKeys or {}, bindInfo)
+			if ownerLibrary.refreshBoundKeys then ownerLibrary.refreshBoundKeys() end
 		end
 		
 		table.insert(self.modules, toggle)
@@ -887,6 +1049,13 @@ do
 			if callback then callback(function(...) self:updateKeybind(keybind, ...) end) end
 		end}
 		if default and callback then self:updateKeybind(keybind, nil, default) end
+		local ownerLibrary = self.page.library
+		local bindInfo = {title = title, key = default and default.Name or "None"}
+		table.insert(ownerLibrary.boundKeys or {}, bindInfo)
+		if ownerLibrary.refreshBoundKeys then ownerLibrary.refreshBoundKeys() end
+		local originalUpdate = self.updateKeybind
+		local oldChanged = changedCallback
+		keybind:GetPropertyChangedSignal("Name"):Connect(function() end)
 		
 		-- Dropdown for Presets
 		local presetFrame = utility:Create("ImageLabel", {
@@ -955,9 +1124,10 @@ do
 			if text.Text == "None" then
 				text.Text = "..."
 				local key = utility:KeyPressed()
-				self:updateKeybind(keybind, nil, key.KeyCode)
+				local picked = key.UserInputType == Enum.UserInputType.Keyboard and key.KeyCode or key.UserInputType
+				self:updateKeybind(keybind, nil, picked)
 				animate()
-				if changedCallback then changedCallback(key, function(...) self:updateKeybind(keybind, ...) end) end
+				if changedCallback then changedCallback(picked, function(...) self:updateKeybind(keybind, ...) end) end
 			end
 		end)
 		
@@ -1268,6 +1438,17 @@ do
 		})
 		
 		utility:DraggingEnabled(tab)
+		local hueGradient = color:FindFirstChildOfClass("UIGradient")
+		if hueGradient then
+			task.spawn(function()
+				local phase = 0
+				while tab.Parent do
+					phase = (phase + 0.004) % 1
+					hueGradient.Rotation = phase * 360
+					task.wait(0.03)
+				end
+			end)
+		end
 		table.insert(self.modules, colorpicker)
 		local allowed = { [""] = true }
 		local canvas = tab.Container.Canvas
@@ -1285,9 +1466,10 @@ do
 				hue, sat, brightness = Color3.toHSV(Color3.fromRGB(rgb.r, rgb.g, rgb.b))
 			end
 		}
-		local callback = function(value)
-			if callback then
-				callback(value, function(...) self:updateColorPicker(colorpicker, ...) end)
+		local userColorCallback = callback
+		local applyColor = function(value)
+			if userColorCallback then
+				userColorCallback(value, function(...) self:updateColorPicker(colorpicker, ...) end)
 			end
 		end
 		utility:DraggingEnded(function() draggingColor, draggingCanvas = false, false end)
@@ -1314,7 +1496,7 @@ do
 						local color3 = Color3.fromRGB(rgb.r, rgb.g, rgb.b)
 						hue, sat, brightness = Color3.toHSV(color3)
 						self:updateColorPicker(colorpicker, nil, color3)
-						callback(color3)
+						applyColor(color3)
 					end
 				end)
 			end
@@ -1329,7 +1511,7 @@ do
 				for i, prop in pairs({"r", "g", "b"}) do rgb[prop] = color3[prop:upper()] * 255 end
 				self:updateColorPicker(colorpicker, nil, {hue, sat, brightness}) 
 				utility:Tween(canvas.Cursor, {Position = UDim2.new(sat, 0, 1 - brightness, 0)}, 0.1) 
-				callback(color3)
+				applyColor(color3)
 				utility:Wait()
 			end
 		end)
@@ -1342,7 +1524,7 @@ do
 				local x = hue 
 				self:updateColorPicker(colorpicker, nil, {hue, sat, brightness}) 
 				utility:Tween(tab.Container.Color.Select, {Position = UDim2.new(x, 0, 0, 0)}, 0.1) 
-				callback(color3)
+				applyColor(color3)
 				utility:Wait()
 			end
 		end)
@@ -1603,6 +1785,16 @@ do
 		})
 		table.insert(self.modules, dropdown)
 		local search = dropdown.Search
+		search.TextBox.Size = UDim2.new(1, -166, 1, 0)
+		local shellCorner = Instance.new("UICorner"); shellCorner.CornerRadius = UDim.new(0, 10); shellCorner.Parent = search
+		local listCorner = Instance.new("UICorner"); listCorner.CornerRadius = UDim.new(0, 10); listCorner.Parent = dropdown.List
+		local selectedValue = utility:Create("TextLabel", {
+			Name = "SelectedValue", Parent = search, BackgroundTransparency = 1,
+			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -48, 0.5, 0),
+			Size = UDim2.new(0, 112, 0, 20), Font = Enum.Font.GothamSemibold,
+			Text = "Chưa chọn", TextColor3 = Color3.fromRGB(160, 165, 180),
+			TextSize = 10, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 4
+		})
 		local focused
 		list = list or {}
 		search.Button.MouseButton1Click:Connect(function()
@@ -1731,8 +1923,19 @@ do
 		local bind = self.binds[keybind]
 		if title then keybind.Title.Text = title end
 		if bind.connection then bind.connection = bind.connection:UnBind() end
-		if key then self.binds[keybind].connection = utility:BindToKey(key, bind.callback) text.Text = key.Name
-		else text.Text = "None" end
+		if key then
+			self.binds[keybind].connection = utility:BindToKey(key, bind.callback)
+			text.Text = key.Name
+		else
+			text.Text = "None"
+		end
+		local owner = self.page.library
+		if owner.boundKeys then
+			for _, item in ipairs(owner.boundKeys) do
+				if item.title == keybind.Title.Text then item.key = key and key.Name or "None" end
+			end
+			if owner.refreshBoundKeys then owner.refreshBoundKeys() end
+		end
 	end
 	
 	function section:updateColorPicker(colorpicker, title, color)
@@ -1804,9 +2007,16 @@ do
 					TextTransparency = 0.10000000149012
 				})
 			})
+			local optionCorner = Instance.new("UICorner"); optionCorner.CornerRadius = UDim.new(0, 8); optionCorner.Parent = button
 			button.MouseButton1Click:Connect(function()
-				if callback then callback(value, function(...) self:updateDropdown(dropdown, ...) end) end
+				selectedValue.Text = tostring(value)
+				selectedValue.TextColor3 = themes.TextColor
+				if callback then
+					callback(value, function(...) self:updateDropdown(dropdown, ...) end)
+				end
 				self:updateDropdown(dropdown, value, nil, callback)
+				local libraryObject = self.page.library
+				if libraryObject.Notify then libraryObject:Notify("Đã chọn", tostring(title) .. ": " .. tostring(value)) end
 			end)
 			entries = entries + 1
 		end
