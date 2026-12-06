@@ -298,6 +298,7 @@ do
 		utility:DraggingEnabled(container.Main.TopBar, container.Main)
 
 		local main = container.Main
+		local instance
 		local round = function(object, radius)
 			local corner = Instance.new("UICorner")
 			corner.CornerRadius = UDim.new(0, radius or 12)
@@ -328,14 +329,14 @@ do
 		round(floating, 18)
 		utility:Create("TextLabel", {
 			Name = "Account", Parent = floating, BackgroundTransparency = 1,
-			Position = UDim2.new(0, 14, 0, 0), Size = UDim2.new(0, 150, 1, 0),
+			Position = UDim2.new(0, 132, 0, 0), Size = UDim2.new(0, 142, 1, 0),
 			Font = Enum.Font.GothamSemibold, Text = player.DisplayName .. "  (@" .. player.Name .. ")",
 			TextColor3 = Color3.fromRGB(245, 245, 250), TextSize = 11,
 			TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 21
 		})
 		local status = utility:Create("TextLabel", {
 			Name = "Status", Parent = floating, BackgroundTransparency = 1,
-			Position = UDim2.new(0, 154, 0, 0), Size = UDim2.new(0, 112, 1, 0),
+			Position = UDim2.new(0, 278, 0, 0), Size = UDim2.new(0, 118, 1, 0),
 			Font = Enum.Font.Gotham, Text = "FPS: --  |  --:--:--",
 			TextColor3 = Color3.fromRGB(185, 190, 205), TextSize = 10,
 			TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 21
@@ -350,10 +351,10 @@ do
 			round(b, 99)
 			return b
 		end
-		local closeButton = circleButton("Close", Color3.fromRGB(245, 95, 105), 286, "×")
-		local hideButton = circleButton("Hide", Color3.fromRGB(235, 185, 80), 314, "−")
-		local expandButton = circleButton("Expand", Color3.fromRGB(90, 190, 145), 342, "+")
-		local bindsButton = circleButton("BindsToggle", Color3.fromRGB(115, 165, 235), 370, "⌄")
+		local closeButton = circleButton("Close", Color3.fromRGB(245, 95, 105), 10, "◉")
+		local hideButton = circleButton("Hide", Color3.fromRGB(235, 185, 80), 38, "−")
+		local expandButton = circleButton("Expand", Color3.fromRGB(90, 190, 145), 66, "□")
+		local bindsButton = circleButton("BindsToggle", Color3.fromRGB(115, 165, 235), 94, "⌄")
 		local bindsPanel = utility:Create("Frame", {
 			Name = "BoundKeysPanel", Parent = main, BackgroundColor3 = Color3.fromRGB(38, 42, 53), BackgroundTransparency = 0.08,
 			BorderSizePixel = 0, Position = UDim2.new(0.5, -195, 0, 42), Size = UDim2.new(0, 390, 0, 0),
@@ -393,23 +394,103 @@ do
 			utility:Tween(bindsPanel, {Size = UDim2.new(0, 390, 0, showBinds and (math.min(count, 5) * 26 + 8) or 0)}, 0.2)
 			if not showBinds then task.delay(0.22, function() if bindsPanel.Parent and not showBinds then bindsPanel.Visible = false end end) end
 		end)
+
+		local savedSize, savedPosition
+		local maximized = false
+		local resizing = false
 		closeButton.MouseButton1Click:Connect(function()
-			utility:Tween(floating, {BackgroundTransparency = 1}, 0.15)
-			container:Destroy()
+			container.Enabled = false
 		end)
 		hideButton.MouseButton1Click:Connect(function()
-			expandButton.Visible = true
+			if maximized then
+				maximized = false
+				main.AnchorPoint = Vector2.new(0.5, 1)
+				main.Position = savedPosition or UDim2.new(0.5, 0, 0.95, 0)
+				main.Size = savedSize or UDim2.new(0, 460, 0, 300)
+				expandButton.Text = "□"
+			end
+			if not instance._collapsed then instance._normalSize = main.Size end
+			instance._collapsed = true
 			main.ClipsDescendants = true
-			utility:Tween(main, {Size = UDim2.new(0, 460, 0, 36)}, 0.22)
+			utility:Tween(main, {Size = UDim2.new(0, main.AbsoluteSize.X, 0, 36)}, 0.2)
 		end)
 		expandButton.MouseButton1Click:Connect(function()
-			utility:Tween(main, {Size = UDim2.new(0, 460, 0, 300)}, 0.22)
-			task.delay(0.23, function()
-				if main.Parent then main.ClipsDescendants = false end
-			end)
-			expandButton.Visible = false
+			if not maximized then
+				savedSize = instance._collapsed and (instance._normalSize or UDim2.new(0, 460, 0, 300)) or main.Size
+				savedPosition = main.Position
+				local camera = workspace.CurrentCamera
+				local viewport = camera and camera.ViewportSize or Vector2.new(1280, 720)
+				local insetTop = 8
+				local targetW = math.max(280, viewport.X - 16)
+				local targetH = math.max(180, viewport.Y - insetTop - 12)
+				main.AnchorPoint = Vector2.new(0, 0)
+				main.Position = UDim2.new(0, 8, 0, insetTop)
+				main.Size = UDim2.new(0, 460, 0, 300)
+				utility:Tween(main, {Size = UDim2.new(0, targetW, 0, targetH)}, 0.22)
+				expandButton.Text = "▣"
+				maximized = true
+				instance._collapsed = false
+				main.ClipsDescendants = false
+			else
+				maximized = false
+				main.AnchorPoint = Vector2.new(0.5, 1)
+				main.Position = savedPosition or UDim2.new(0.5, 0, 0.95, 0)
+				utility:Tween(main, {Size = savedSize or UDim2.new(0, 460, 0, 300)}, 0.22)
+				expandButton.Text = "□"
+			end
 		end)
-		expandButton.Visible = false
+		local restoreConnection
+		restoreConnection = input.InputBegan:Connect(function(key, processed)
+			if key.KeyCode == Enum.KeyCode.RightShift and not processed and container.Parent then
+				container.Enabled = true
+			end
+		end)
+		container.Destroying:Connect(function()
+			if restoreConnection then restoreConnection:Disconnect() end
+		end)
+
+		expandButton.Visible = true
+
+		local resizeGrip = utility:Create("TextButton", {
+			Name = "ResizeGrip", Parent = main,
+			AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -5, 1, -5),
+			Size = UDim2.new(0, 18, 0, 18), BackgroundColor3 = Color3.fromRGB(185, 198, 220),
+			BackgroundTransparency = 0.58, BorderSizePixel = 0,
+			Text = "◢", TextColor3 = Color3.fromRGB(245, 248, 255),
+			TextSize = 11, Font = Enum.Font.GothamBold, ZIndex = 60,
+			AutoButtonColor = false
+		})
+		round(resizeGrip, 5)
+		resizeGrip.InputBegan:Connect(function(inputObject)
+			if inputObject.UserInputType ~= Enum.UserInputType.MouseButton1
+				and inputObject.UserInputType ~= Enum.UserInputType.Touch then return end
+			resizing = true
+			local startPoint = inputObject.Position
+			local startSize = main.AbsoluteSize
+			local moveConnection, endConnection
+			moveConnection = input.InputChanged:Connect(function(changed)
+				if resizing and (changed.UserInputType == Enum.UserInputType.MouseMovement
+					or changed.UserInputType == Enum.UserInputType.Touch) then
+					local delta = changed.Position - startPoint
+					local camera = workspace.CurrentCamera
+					local viewport = camera and camera.ViewportSize or Vector2.new(1280, 720)
+					local maxW = math.max(280, viewport.X - 16)
+					local maxH = math.max(180, viewport.Y - 24)
+					local width = math.clamp(startSize.X + delta.X, 280, maxW)
+					local height = math.clamp(startSize.Y + delta.Y, 180, maxH)
+					main.Size = UDim2.new(0, width, 0, height)
+				end
+			end)
+			endConnection = input.InputEnded:Connect(function(ended)
+				if ended.UserInputType == Enum.UserInputType.MouseButton1
+					or ended.UserInputType == Enum.UserInputType.Touch then
+					resizing = false
+					if moveConnection then moveConnection:Disconnect() end
+					if endConnection then endConnection:Disconnect() end
+				end
+			end)
+		end)
+
 		utility:DraggingEnabled(main.TopBar, main)
 		utility:DraggingEnabled(floating, main)
 		local frames, elapsed = 0, 0
@@ -448,7 +529,7 @@ do
 			end
 		end)
 
-		local instance = setmetatable({
+		instance = setmetatable({
 			container = container,
 			pagesContainer = container.Main.Tabs.Pages_Container,
 			pages = {},
@@ -602,126 +683,115 @@ do
 		end
 	end
 	
+
 	function library:toggle()
-		if self.toggling then return end
-		self.toggling = true
-		local container = self.container.Main
-		local topbar = container.TopBar
-		if self.position then
-			utility:Tween(container, {Size = UDim2.new(0, 460, 0, 300), Position = self.position}, 0.2)
-			wait(0.2)
-			utility:Tween(topbar, {Size = UDim2.new(1, 0, 0, 38)}, 0.2)
-			wait(0.2)
-			container.ClipsDescendants = false
-			self.position = nil
+		local main = self.container and self.container:FindFirstChild("Main")
+		if not main then return end
+		if self._collapsed then
+			self._collapsed = false
+			main.ClipsDescendants = false
+			utility:Tween(main, {Size = self._normalSize or UDim2.new(0, 460, 0, 300)}, 0.2)
 		else
-			self.position = container.Position
-			container.ClipsDescendants = true
-			utility:Tween(topbar, {Size = UDim2.new(1, 0, 1, 0)}, 0.2)
-			wait(0.2)
-			utility:Tween(container, {Size = UDim2.new(0, 460, 0, 0), Position = self.position + UDim2.new(0, 0, 0, 300)}, 0.2)
-			wait(0.2)
+			self._normalSize = main.Size
+			self._collapsed = true
+			main.ClipsDescendants = true
+			utility:Tween(main, {Size = UDim2.new(0, main.AbsoluteSize.X, 0, 36)}, 0.2)
 		end
-		self.toggling = false
 	end
-	
+
 	function library:Notify(title, text, callback)
-		if self.activeNotification then
-			self.activeNotification = self.activeNotification()
+		if self.activeNotification and self.activeNotification.close then
+			self.activeNotification.close()
 		end
+
+		title = tostring(title or "Thông báo")
+		text = tostring(text or "")
 		local notification = utility:Create("Frame", {
 			Name = "Notification",
 			Parent = self.container,
-			BackgroundTransparency = 0.10,
-			BackgroundColor3 = Color3.fromRGB(42, 46, 58),
-			Size = UDim2.new(0, 200, 0, 60),
-			ZIndex = 3,
+			BackgroundColor3 = Color3.fromRGB(42, 48, 62),
+			BackgroundTransparency = 0.12,
+			BorderSizePixel = 0,
+			Size = UDim2.new(0, 280, 0, 68),
+			Position = UDim2.new(1, -296, 1, -84),
+			ZIndex = 100,
 			ClipsDescendants = true
-		}, {
-
-
-			utility:Create("TextLabel", {
-				Name = "Title",
-				BackgroundTransparency = 1,
-				Position = UDim2.new(0, 10, 0, 8),
-				Size = UDim2.new(1, -40, 0, 16),
-				ZIndex = 4,
-				Font = Enum.Font.GothamSemibold,
-				TextColor3 = themes.TextColor,
-				TextSize = 14.000,
-				TextXAlignment = Enum.TextXAlignment.Left
-			}),
-			utility:Create("TextLabel", {
-				Name = "Text",
-				BackgroundTransparency = 1,
-				Position = UDim2.new(0, 10, 1, -24),
-				Size = UDim2.new(1, -40, 0, 16),
-				ZIndex = 4,
-				Font = Enum.Font.Gotham,
-				TextColor3 = themes.TextColor,
-				TextSize = 12.000,
-				TextXAlignment = Enum.TextXAlignment.Left
-			}),
-			utility:Create("ImageButton", {
-				Name = "Accept",
-				BackgroundTransparency = 1,
-				Position = UDim2.new(1, -26, 0, 8),
-				Size = UDim2.new(0, 16, 0, 16),
-				Image = "rbxassetid://5012538259",
-				ImageColor3 = themes.TextColor,
-				ZIndex = 4
-			}),
-			utility:Create("ImageButton", {
-				Name = "Decline",
-				BackgroundTransparency = 1,
-				Position = UDim2.new(1, -26, 1, -24),
-				Size = UDim2.new(0, 16, 0, 16),
-				Image = "rbxassetid://5012538583",
-				ImageColor3 = themes.TextColor,
-				ZIndex = 4
-			})
 		})
-		local notificationCorner = Instance.new("UICorner"); notificationCorner.CornerRadius = UDim.new(0, 14); notificationCorner.Parent = notification
-		local notificationStroke = Instance.new("UIStroke"); notificationStroke.Color = Color3.fromRGB(170, 180, 205); notificationStroke.Transparency = 0.55; notificationStroke.Thickness = 1; notificationStroke.Parent = notification
-		utility:DraggingEnabled(notification)
-		title = title or "Notification"
-		text = text or ""
-		notification.Title.Text = title
-		notification.Text.Text = text
-		local padding = 10
-		local textSize = game:GetService("TextService"):GetTextSize(text, 12, Enum.Font.Gotham, Vector2.new(math.huge, 16))
-		notification.Position = library.lastNotification or UDim2.new(0, padding, 1, -(notification.AbsoluteSize.Y + padding))
-		notification.Size = UDim2.new(0, 0, 0, 60)
-		utility:Tween(notification, {Size = UDim2.new(0, textSize.X + 70, 0, 60)}, 0.2)
-		wait(0.2)
-		notification.ClipsDescendants = false
-		utility:Tween(notification.Flash, {Size = UDim2.new(0, 0, 0, 60), Position = UDim2.new(1, 0, 0, 0)}, 0.2)
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 15)
+		corner.Parent = notification
+		local outline = Instance.new("UIStroke")
+		outline.Color = Color3.fromRGB(175, 190, 220)
+		outline.Transparency = 0.52
+		outline.Thickness = 1
+		outline.Parent = notification
+
+		utility:Create("TextLabel", {
+			Name = "Title", Parent = notification,
+			BackgroundTransparency = 1,
+			Position = UDim2.new(0, 14, 0, 9),
+			Size = UDim2.new(1, -48, 0, 19),
+			Font = Enum.Font.GothamSemibold, Text = title,
+			TextColor3 = Color3.fromRGB(248, 249, 255),
+			TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 101
+		})
+		utility:Create("TextLabel", {
+			Name = "Text", Parent = notification,
+			BackgroundTransparency = 1,
+			Position = UDim2.new(0, 14, 0, 31),
+			Size = UDim2.new(1, -26, 0, 25),
+			Font = Enum.Font.Gotham, Text = text,
+			TextColor3 = Color3.fromRGB(205, 211, 225),
+			TextSize = 11, TextWrapped = true,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Center, ZIndex = 101
+		})
+		local closeButton = utility:Create("TextButton", {
+			Name = "Close", Parent = notification,
+			BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+			BackgroundTransparency = 0.88,
+			BorderSizePixel = 0,
+			Position = UDim2.new(1, -29, 0, 8),
+			Size = UDim2.new(0, 20, 0, 20),
+			Font = Enum.Font.GothamBold, Text = "×",
+			TextColor3 = Color3.fromRGB(245, 247, 255),
+			TextSize = 15, ZIndex = 102, AutoButtonColor = true
+		})
+		local closeCorner = Instance.new("UICorner")
+		closeCorner.CornerRadius = UDim.new(1, 0)
+		closeCorner.Parent = closeButton
+
 		local active = true
-		local close = function()
+		local function close()
 			if not active then return end
 			active = false
-			notification.ClipsDescendants = true
-			library.lastNotification = notification.Position
-			notification.Flash.Position = UDim2.new(0, 0, 0, 0)
-			utility:Tween(notification.Flash, {Size = UDim2.new(1, 0, 1, 0)}, 0.2)
-			wait(0.2)
-			utility:Tween(notification, {Size = UDim2.new(0, 0, 0, 60), Position = notification.Position + UDim2.new(0, textSize.X + 70, 0, 0)}, 0.2)
-			wait(0.2)
-			notification:Destroy()
+			if self.activeNotification and self.activeNotification.notification == notification then
+				self.activeNotification = nil
+			end
+			if notification.Parent then
+				utility:Tween(notification, {
+					BackgroundTransparency = 1,
+					Position = notification.Position + UDim2.new(0, 18, 0, 0)
+				}, 0.18)
+				for _, child in ipairs(notification:GetChildren()) do
+					if child:IsA("TextLabel") or child:IsA("TextButton") then
+						utility:Tween(child, {TextTransparency = 1, BackgroundTransparency = 1}, 0.15)
+					end
+				end
+				task.delay(0.2, function()
+					if notification.Parent then notification:Destroy() end
+				end)
+			end
 		end
-		self.activeNotification = close
-		notification.Accept.MouseButton1Click:Connect(function()
-			if not active then return end
-			if callback then callback(true) end
-			close()
-		end)
-		notification.Decline.MouseButton1Click:Connect(function()
-			if not active then return end
+		self.activeNotification = {close = close, notification = notification}
+		closeButton.MouseButton1Click:Connect(function()
 			if callback then callback(false) end
 			close()
 		end)
+		task.delay(5, close)
 	end
-	
+
 	function section:addButton(title, callback)
 		local button = utility:Create("ImageButton", {
 			Name = "Button",
@@ -1849,7 +1919,7 @@ do
 		local size = 0
 		for i, section in pairs(self.sections) do size = size + section.container.Parent.AbsoluteSize.Y + padding end
 		self.container.CanvasSize = UDim2.new(0, 0, 0, size)
-		self.container.ScrollBarImageTransparency = size > self.container.AbsoluteSize.Y
+		self.container.ScrollBarImageTransparency = (size > self.container.AbsoluteSize.Y) and 0 or 1
 		if scroll then utility:Tween(self.container, {CanvasPosition = Vector2.new(0, self.lastPosition or 0)}, 0.2) end
 	end
 	
