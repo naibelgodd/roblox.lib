@@ -142,7 +142,8 @@ do
 			if obj.UserInputType == Enum.UserInputType.MouseButton1
 				or obj.UserInputType == Enum.UserInputType.Touch then
 				for _, callback in ipairs(self.ended) do
-					task.spawn(callback, obj)
+					local ok, err = pcall(callback, obj)
+					if not ok then warn("[Venyx] Drag-end callback error: " .. tostring(err)) end
 				end
 			end
 		end)
@@ -924,15 +925,27 @@ do
 				keybindBtn.Text = key and key.Name or "None"
 				bindInfo.key = key and key.Name or "None"
 				if key then
+					local keyIsDown = false
 					local function apply(value)
-						active = value == true
+						value = value == true
+						if active == value then return end
+						active = value
 						self:updateToggle(toggle, nil, active)
 						if callback then callback(active, function(v) active = v == true; self:updateToggle(toggle, nil, active) end) end
 					end
 					bindConnection = utility:BindToKey(key, function()
-						if mode == "Hold" then apply(true) else apply(not active) end
+						if mode == "Hold" then
+							if keyIsDown then return end
+							keyIsDown = true
+							apply(true)
+						else
+							apply(not active)
+						end
 					end, function()
-						if mode == "Hold" then apply(false) end
+						if mode == "Hold" and keyIsDown then
+							keyIsDown = false
+							apply(false)
+						end
 					end)
 				end
 				if ownerLibrary.refreshBoundKeys then ownerLibrary.refreshBoundKeys() end
@@ -1541,15 +1554,32 @@ do
 			})
 		})
 		
+		local popupCorner = Instance.new("UICorner")
+		popupCorner.CornerRadius = UDim.new(0, 16)
+		popupCorner.Parent = tab
+		local popupStroke = Instance.new("UIStroke")
+		popupStroke.Color = Color3.fromRGB(170, 190, 220)
+		popupStroke.Transparency = 0.72
+		popupStroke.Thickness = 1
+		popupStroke.Parent = tab
+		for _, part in ipairs({tab.Container.Canvas, tab.Container.Color, tab.Container.Button, tab.Container.Inputs.R, tab.Container.Inputs.G, tab.Container.Inputs.B}) do
+			if part and part:IsA("GuiObject") then
+				local c = Instance.new("UICorner")
+				c.CornerRadius = UDim.new(0, 7)
+				c.Parent = part
+			end
+		end
 		utility:DraggingEnabled(tab)
 		local hueGradient = tab.Container.Color:FindFirstChildOfClass("UIGradient")
 		if hueGradient then
 			task.spawn(function()
 				local phase = 0
 				while tab.Parent do
-					phase = (phase + 0.012) % 1
-					hueGradient.Rotation = phase * 360
-					task.wait(0.08)
+					if tab.Visible then
+						phase = (phase + 0.012) % 1
+						hueGradient.Rotation = phase * 360
+					end
+					task.wait(0.16)
 				end
 			end)
 		end
@@ -1557,6 +1587,30 @@ do
 		local allowed = { [""] = true }
 		local canvas = tab.Container.Canvas
 		local color = tab.Container.Color
+        local rgbMode = false
+        local rgbModeButton = Instance.new("TextButton")
+        rgbModeButton.Name = "RGBMode"
+        rgbModeButton.Parent = tab
+        rgbModeButton.BackgroundColor3 = Color3.fromRGB(48, 54, 68)
+        rgbModeButton.BackgroundTransparency = 0.12
+        rgbModeButton.BorderSizePixel = 0
+        rgbModeButton.Position = UDim2.new(1, -62, 0, 6)
+        rgbModeButton.Size = UDim2.new(0, 32, 0, 18)
+        rgbModeButton.ZIndex = 4
+        rgbModeButton.Font = Enum.Font.GothamSemibold
+        rgbModeButton.Text = "RGB"
+        rgbModeButton.TextSize = 9
+        rgbModeButton.TextColor3 = Color3.fromRGB(235, 240, 250)
+        local rgbModeCorner = Instance.new("UICorner")
+        rgbModeCorner.CornerRadius = UDim.new(0, 6)
+        rgbModeCorner.Parent = rgbModeButton
+        rgbModeButton.MouseButton1Click:Connect(function()
+            rgbMode = not rgbMode
+            canvas.Visible = not rgbMode
+            color.Visible = not rgbMode
+            tab.Size = rgbMode and UDim2.new(0, 220, 0, 112) or UDim2.new(0, 220, 0, 220)
+            rgbModeButton.BackgroundColor3 = rgbMode and Color3.fromRGB(65, 105, 150) or Color3.fromRGB(48, 54, 68)
+        end)
 		local canvasSize, canvasPosition = canvas.AbsoluteSize, canvas.AbsolutePosition
 		local colorSize, colorPosition = color.AbsoluteSize, color.AbsolutePosition
 		local draggingColor, draggingCanvas
@@ -1655,7 +1709,7 @@ do
 				tab.Visible = true
 				tab.Size = UDim2.new(0, 0, 0, 0)
 				tab.Position = UDim2.new(0, x1 + x2 + px, 0, py)
-				utility:Tween(tab, {Size = UDim2.new(0, 220, 0, 220)}, 0.2)
+				utility:Tween(tab, {Size = rgbMode and UDim2.new(0, 220, 0, 112) or UDim2.new(0, 220, 0, 220)}, 0.2)
 				wait(0.2)
 				tab.ClipsDescendants = false
 				canvasSize, canvasPosition = canvas.AbsoluteSize, canvas.AbsolutePosition
@@ -1785,7 +1839,7 @@ do
                 local previous = value
 				value = self:updateSlider(slider, nil, nil, min, max, value)
                 if value ~= previous then callCallback(value) end
-				utility:Wait()
+				run.RenderStepped:Wait()
 			end
 			utility:Tween(circle, {BackgroundTransparency = 0.55}, 0.15)
 		end)
@@ -1807,7 +1861,15 @@ do
 		return slider
 	end
 	
-	function section:addDropdown(title, list, callback)
+	function section:addDropdown(title, list, defaultOrCallback, callbackOrNil)
+        -- Backward compatible: (title, list, callback) and (title, list, default, callback).
+        local defaultValue, callback
+        if type(defaultOrCallback) == "function" then
+            callback = defaultOrCallback
+        else
+            defaultValue = defaultOrCallback
+            callback = callbackOrNil
+        end
 		local dropdown = utility:Create("Frame", {
 			Name = "Dropdown",
 			Parent = self.container,
@@ -1909,6 +1971,12 @@ do
 		local focused
 		list = list or {}
 		local allOptions = table.clone(list)
+        if defaultValue ~= nil then
+            selectedValue.Text = tostring(defaultValue)
+            selectedValue.TextColor3 = themes.TextColor
+        elseif list[1] ~= nil then
+            selectedValue.Text = tostring(list[1])
+        end
 		search.Button.MouseButton1Click:Connect(function()
 			if search.Button.Rotation == 0 then self:updateDropdown(dropdown, nil, list, callback)
 			else self:updateDropdown(dropdown, nil, nil, callback) end
