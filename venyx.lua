@@ -107,6 +107,7 @@ do
 	
 	function utility:InitializeKeybind()
 		self.keybinds, self.keybindsEnded = {}, {}
+		self.ended = self.ended or {}
 		local function dispatch(bucket, key)
 			local list = bucket[key]
 			if list then for _, fn in ipairs(list) do task.spawn(fn) end end
@@ -119,6 +120,12 @@ do
 		input.InputEnded:Connect(function(obj)
 			local key = obj.UserInputType == Enum.UserInputType.Keyboard and obj.KeyCode or obj.UserInputType
 			dispatch(self.keybindsEnded, key)
+			if obj.UserInputType == Enum.UserInputType.MouseButton1
+				or obj.UserInputType == Enum.UserInputType.Touch then
+				for _, callback in ipairs(self.ended) do
+					task.spawn(callback, obj)
+				end
+			end
 		end)
 	end
 
@@ -1733,9 +1740,9 @@ do
 		local circle = slider.Slider.Bar.Fill.Circle
 		local value = default or min
 		local dragging, last
-		local callback = function(value)
+		local function callCallback(newValue)
 			if callback then
-				callback(value, function(...) self:updateSlider(slider, ...) end)
+				callback(newValue, function(...) self:updateSlider(slider, ...) end)
 			end
 		end
 		self:updateSlider(slider, nil, value, min, max)
@@ -1745,7 +1752,7 @@ do
 			while dragging do
 				utility:Tween(circle, {BackgroundTransparency = 0.30}, 0.1)
 				value = self:updateSlider(slider, nil, nil, min, max, value)
-				callback(value)
+				callCallback(value)
 				utility:Wait()
 			end
 			wait(0.5)
@@ -1754,7 +1761,7 @@ do
 		textbox.FocusLost:Connect(function()
 			if not tonumber(textbox.Text) then
 				value = self:updateSlider(slider, nil, default or min, min, max)
-				callback(value)
+				callCallback(value)
 			end
 		end)
 		textbox:GetPropertyChangedSignal("Text"):Connect(function()
@@ -1763,7 +1770,7 @@ do
 				textbox.Text = text:sub(1, #text - 1)
 			elseif not allowed[text] then
 				value = self:updateSlider(slider, nil, tonumber(text) or value, min, max)
-				callback(value)
+				callCallback(value)
 			end
 		end)
 		return slider
