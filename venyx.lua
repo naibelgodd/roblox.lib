@@ -29,7 +29,7 @@ do
 		for i, v in pairs(properties or {}) do
 			object[i] = v
 			
-			if typeof(v) == "Color3" then -- save for theme changer later
+			if typeof(v) == "Color3" then
 				local theme = utility:Find(themes, v)
 				
 				if theme then
@@ -57,7 +57,7 @@ do
 		return true
 	end
 	
-	function utility:Find(table, value) -- table.find doesn't work for dictionaries
+	function utility:Find(table, value)
 		for i, v in  pairs(table) do
 			if v == value then
 				return i
@@ -143,14 +143,14 @@ do
 		}
 	end
 	
-	function utility:KeyPressed() -- yield until next key is pressed
+	function utility:KeyPressed()
 		local key = input.InputBegan:Wait()
 		
 		while key.UserInputType ~= Enum.UserInputType.Keyboard	 do
 			key = input.InputBegan:Wait()
 		end
 		
-		wait() -- overlapping connection
+		wait() 
 		
 		return key
 	end
@@ -159,7 +159,6 @@ do
 	
 		parent = parent or frame
 		
-		-- stolen from wally or kiriot, kek
 		local dragging = false
 		local dragInput, mousePos, framePos
 
@@ -216,10 +215,11 @@ do
 			Name = title,
 			Parent = game.CoreGui
 		}, {
-			utility:Create("ImageLabel", {
+			utility:Create("ImageLabel", { -- Floating Bar Base
 				Name = "Main",
 				BackgroundTransparency = 1,
-				Position = UDim2.new(0.25, 0, 0.052435593, 0),
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.new(0.5, 0, 0.95, 0), 
 				Size = UDim2.new(0, 511, 0, 428),
 				Image = "rbxassetid://4641149554",
 				ImageColor3 = themes.Background,
@@ -237,29 +237,32 @@ do
 					ScaleType = Enum.ScaleType.Slice,
 					SliceCenter = Rect.new(24, 24, 276, 276)
 				}),
+				-- Floating Tab Bar at the bottom
 				utility:Create("ImageLabel", {
-					Name = "Pages",
+					Name = "Tabs",
 					BackgroundTransparency = 1,
 					ClipsDescendants = true,
-					Position = UDim2.new(0, 0, 0, 38),
-					Size = UDim2.new(0, 126, 1, -38),
+					AnchorPoint = Vector2.new(0.5, 1),
+					Position = UDim2.new(0.5, 0, 1, -10),
+					Size = UDim2.new(0, 400, 0, 40),
 					ZIndex = 3,
 					Image = "rbxassetid://5012534273",
 					ImageColor3 = themes.DarkContrast,
 					ScaleType = Enum.ScaleType.Slice,
 					SliceCenter = Rect.new(4, 4, 296, 296)
 				}, {
-					utility:Create("ScrollingFrame", {
+					utility:Create("Frame", {
 						Name = "Pages_Container",
 						Active = true,
 						BackgroundTransparency = 1,
-						Position = UDim2.new(0, 0, 0, 10),
-						Size = UDim2.new(1, 0, 1, -20),
-						CanvasSize = UDim2.new(0, 0, 0, 314),
-						ScrollBarThickness = 0
+						Position = UDim2.new(0, 5, 0, 5),
+						Size = UDim2.new(1, -10, 1, -10)
 					}, {
 						utility:Create("UIListLayout", {
 							SortOrder = Enum.SortOrder.LayoutOrder,
+							FillDirection = Enum.FillDirection.Horizontal,
+							HorizontalAlignment = Enum.HorizontalAlignment.Center,
+							VerticalAlignment = Enum.VerticalAlignment.Center,
 							Padding = UDim.new(0, 10)
 						})
 					})
@@ -275,7 +278,7 @@ do
 					ScaleType = Enum.ScaleType.Slice,
 					SliceCenter = Rect.new(4, 4, 296, 296)
 				}, {
-					utility:Create("TextLabel", { -- title
+					utility:Create("TextLabel", { 
 						Name = "Title",
 						AnchorPoint = Vector2.new(0, 0.5),
 						BackgroundTransparency = 1,
@@ -297,18 +300,19 @@ do
 		
 		return setmetatable({
 			container = container,
-			pagesContainer = container.Main.Pages.Pages_Container,
+			pagesContainer = container.Main.Tabs.Pages_Container,
 			pages = {}
 		}, library)
 	end
 	
 	function page.new(library, title, icon)
+		-- Page buttons are now horizontal tabs
 		local button = utility:Create("TextButton", {
 			Name = title,
 			Parent = library.pagesContainer,
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
-			Size = UDim2.new(1, 0, 0, 26),
+			Size = UDim2.new(0, 80, 1, 0), 
 			ZIndex = 3,
 			AutoButtonColor = false,
 			Font = Enum.Font.Gotham,
@@ -317,30 +321,15 @@ do
 		}, {
 			utility:Create("TextLabel", {
 				Name = "Title",
-				AnchorPoint = Vector2.new(0, 0.5),
 				BackgroundTransparency = 1,
-				Position = UDim2.new(0, 40, 0.5, 0),
-				Size = UDim2.new(0, 76, 1, 0),
+				Size = UDim2.new(1, 0, 1, 0),
 				ZIndex = 3,
-				Font = Enum.Font.Gotham,
+				Font = Enum.Font.GothamSemibold,
 				Text = title,
 				TextColor3 = themes.TextColor,
 				TextSize = 12,
 				TextTransparency = 0.65,
-				TextXAlignment = Enum.TextXAlignment.Left
-			}),
-			icon and utility:Create("ImageLabel", {
-				Name = "Icon", 
-				AnchorPoint = Vector2.new(0, 0.5),
-				BackgroundTransparency = 1,
-				Position = UDim2.new(0, 12, 0.5, 0),
-				Size = UDim2.new(0, 16, 0, 16),
-				ZIndex = 3,
-				Image = "rbxassetid://" .. tostring(icon),
-				ImageColor3 = themes.TextColor,
-				ImageTransparency = 0.64,
-				ScaleType = Enum.ScaleType.Fit
-			}) or {}
+			})
 		})
 		
 		local container = utility:Create("ScrollingFrame", {
@@ -349,8 +338,8 @@ do
 			Active = true,
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
-			Position = UDim2.new(0, 134, 0, 46),
-			Size = UDim2.new(1, -142, 1, -56),
+			Position = UDim2.new(0, 10, 0, 46),
+			Size = UDim2.new(1, -20, 1, -96), -- Adjusted for floating bar
 			CanvasSize = UDim2.new(0, 0, 0, 466),
 			ScrollBarThickness = 3,
 			ScrollBarImageColor3 = themes.DarkContrast,
@@ -450,7 +439,7 @@ do
 		for property, objects in pairs(objects[theme]) do
 			for i, object in pairs(objects) do
 				if not object.Parent or (object.Name == "Button" and object.Parent.Name == "ColorPicker") then
-					objects[i] = nil -- i can do this because weak tables :D
+					objects[i] = nil
 				else
 					object[property] = color3
 				end
@@ -459,55 +448,32 @@ do
 	end
 	
 	function library:toggle()
-	
-		if self.toggling then
-			return
-		end
-		
+		if self.toggling then return end
 		self.toggling = true
-		
 		local container = self.container.Main
 		local topbar = container.TopBar
-		
 		if self.position then
-			utility:Tween(container, {
-				Size = UDim2.new(0, 511, 0, 428),
-				Position = self.position
-			}, 0.2)
+			utility:Tween(container, {Size = UDim2.new(0, 511, 0, 428), Position = self.position}, 0.2)
 			wait(0.2)
-			
 			utility:Tween(topbar, {Size = UDim2.new(1, 0, 0, 38)}, 0.2)
 			wait(0.2)
-			
 			container.ClipsDescendants = false
 			self.position = nil
 		else
 			self.position = container.Position
 			container.ClipsDescendants = true
-			
 			utility:Tween(topbar, {Size = UDim2.new(1, 0, 1, 0)}, 0.2)
 			wait(0.2)
-			
-			utility:Tween(container, {
-				Size = UDim2.new(0, 511, 0, 0),
-				Position = self.position + UDim2.new(0, 0, 0, 428)
-			}, 0.2)
+			utility:Tween(container, {Size = UDim2.new(0, 511, 0, 0), Position = self.position + UDim2.new(0, 0, 0, 428)}, 0.2)
 			wait(0.2)
 		end
-		
 		self.toggling = false
 	end
 	
-	-- new modules
-	
 	function library:Notify(title, text, callback)
-	
-		-- overwrite last notification
 		if self.activeNotification then
 			self.activeNotification = self.activeNotification()
 		end
-		
-		-- standard create
 		local notification = utility:Create("ImageLabel", {
 			Name = "Notification",
 			Parent = self.container,
@@ -580,82 +546,41 @@ do
 				ZIndex = 4
 			})
 		})
-		
-		-- dragging
 		utility:DraggingEnabled(notification)
-		
-		-- position and size
 		title = title or "Notification"
 		text = text or ""
-		
 		notification.Title.Text = title
 		notification.Text.Text = text
-		
 		local padding = 10
 		local textSize = game:GetService("TextService"):GetTextSize(text, 12, Enum.Font.Gotham, Vector2.new(math.huge, 16))
-		
 		notification.Position = library.lastNotification or UDim2.new(0, padding, 1, -(notification.AbsoluteSize.Y + padding))
 		notification.Size = UDim2.new(0, 0, 0, 60)
-		
 		utility:Tween(notification, {Size = UDim2.new(0, textSize.X + 70, 0, 60)}, 0.2)
 		wait(0.2)
-		
 		notification.ClipsDescendants = false
-		utility:Tween(notification.Flash, {
-			Size = UDim2.new(0, 0, 0, 60),
-			Position = UDim2.new(1, 0, 0, 0)
-		}, 0.2)
-		
-		-- callbacks
+		utility:Tween(notification.Flash, {Size = UDim2.new(0, 0, 0, 60), Position = UDim2.new(1, 0, 0, 0)}, 0.2)
 		local active = true
 		local close = function()
-		
-			if not active then
-				return
-			end
-			
+			if not active then return end
 			active = false
 			notification.ClipsDescendants = true
-			
 			library.lastNotification = notification.Position
 			notification.Flash.Position = UDim2.new(0, 0, 0, 0)
 			utility:Tween(notification.Flash, {Size = UDim2.new(1, 0, 1, 0)}, 0.2)
-			
 			wait(0.2)
-			utility:Tween(notification, {
-				Size = UDim2.new(0, 0, 0, 60),
-				Position = notification.Position + UDim2.new(0, textSize.X + 70, 0, 0)
-			}, 0.2)
-			
+			utility:Tween(notification, {Size = UDim2.new(0, 0, 0, 60), Position = notification.Position + UDim2.new(0, textSize.X + 70, 0, 0)}, 0.2)
 			wait(0.2)
 			notification:Destroy()
 		end
-		
 		self.activeNotification = close
-		
 		notification.Accept.MouseButton1Click:Connect(function()
-		
-			if not active then 
-				return
-			end
-			
-			if callback then
-				callback(true)
-			end
-			
+			if not active then return end
+			if callback then callback(true) end
 			close()
 		end)
-		
 		notification.Decline.MouseButton1Click:Connect(function()
-		
-			if not active then 
-				return
-			end
-			
-			if callback then
-				callback(false)
-			end
-			
+			if not active then return end
+			if callback then callback(false) end
 			close()
 		end)
 	end
@@ -685,42 +610,27 @@ do
 				TextTransparency = 0.10000000149012
 			})
 		})
-		
 		table.insert(self.modules, button)
-		--self:Resize()
-		
 		local text = button.Title
 		local debounce
-		
 		button.MouseButton1Click:Connect(function()
-			
-			if debounce then
-				return
-			end
-			
-			-- animation
+			if debounce then return end
 			utility:Pop(button, 10)
-			
 			debounce = true
 			text.TextSize = 0
 			utility:Tween(button.Title, {TextSize = 14}, 0.2)
-			
 			wait(0.2)
 			utility:Tween(button.Title, {TextSize = 12}, 0.2)
-			
 			if callback then
-				callback(function(...)
-					self:updateButton(button, ...)
-				end)
+				callback(function(...) self:updateButton(button, ...) end)
 			end
-			
 			debounce = false
 		end)
-		
 		return button
 	end
 	
-	function section:addToggle(title, default, callback)
+	-- Added Keybind to Toggle
+	function section:addToggle(title, default, callback, keybindDefault, keybindCallback)
 		local toggle = utility:Create("ImageButton", {
 			Name = "Toggle",
 			Parent = self.container,
@@ -773,23 +683,52 @@ do
 			})
 		})
 		
-		table.insert(self.modules, toggle)
-		--self:Resize()
+		if keybindDefault then
+			local keybindBtn = utility:Create("ImageLabel", {
+				Name = "Keybind",
+				BackgroundTransparency = 1,
+				Position = UDim2.new(1, -95, 0.5, -8),
+				Size = UDim2.new(0, 40, 0, 16),
+				ZIndex = 2,
+				Image = "rbxassetid://5028857472",
+				ImageColor3 = themes.LightContrast,
+				ScaleType = Enum.ScaleType.Slice,
+				SliceCenter = Rect.new(2, 2, 298, 298)
+			}, {
+				utility:Create("TextLabel", {
+					Name = "Text",
+					BackgroundTransparency = 1,
+					Size = UDim2.new(1, 0, 1, 0),
+					ZIndex = 3,
+					Font = Enum.Font.GothamSemibold,
+					Text = keybindDefault.Name,
+					TextColor3 = themes.TextColor,
+					TextSize = 10
+				})
+			})
+			toggle.Button.Position = UDim2.new(1, -50, 0.5, -8)
+			keybindBtn.Parent = toggle
+			
+			keybindBtn.MouseButton1Click:Connect(function()
+				utility:Pop(keybindBtn, 10)
+				keybindBtn.Text.Text = "..."
+				local key = utility:KeyPressed()
+				keybindBtn.Text.Text = key.KeyCode.Name
+				if keybindCallback then keybindCallback(key.KeyCode) end
+			end)
+			if keybindCallback then keybindCallback(keybindDefault) end
+		end
 		
+		table.insert(self.modules, toggle)
 		local active = default
 		self:updateToggle(toggle, nil, active)
-		
 		toggle.MouseButton1Click:Connect(function()
 			active = not active
 			self:updateToggle(toggle, nil, active)
-			
 			if callback then
-				callback(active, function(...)
-					self:updateToggle(toggle, ...)
-				end)
+				callback(active, function(...) self:updateToggle(toggle, ...) end)
 			end
 		end)
-		
 		return toggle
 	end
 	
@@ -847,57 +786,33 @@ do
 		})
 		
 		table.insert(self.modules, textbox)
-		--self:Resize()
-		
 		local button = textbox.Button
 		local input = button.Textbox
 		
 		textbox.MouseButton1Click:Connect(function()
-		
-			if textbox.Button.Size ~= UDim2.new(0, 100, 0, 16) then
-				return
-			end
-			
-			utility:Tween(textbox.Button, {
-				Size = UDim2.new(0, 200, 0, 16),
-				Position = UDim2.new(1, -210, 0.5, -8)
-			}, 0.2)
-			
+			if textbox.Button.Size ~= UDim2.new(0, 100, 0, 16) then return end
+			utility:Tween(textbox.Button, {Size = UDim2.new(0, 200, 0, 16), Position = UDim2.new(1, -210, 0.5, -8)}, 0.2)
 			wait()
-
 			input.TextXAlignment = Enum.TextXAlignment.Left
 			input:CaptureFocus()
 		end)
 		
 		input:GetPropertyChangedSignal("Text"):Connect(function()
-			
-			if button.ImageTransparency == 0 and (button.Size == UDim2.new(0, 200, 0, 16) or button.Size == UDim2.new(0, 100, 0, 16)) then -- i know, i dont like this either
+			if button.ImageTransparency == 0 and (button.Size == UDim2.new(0, 200, 0, 16) or button.Size == UDim2.new(0, 100, 0, 16)) then
 				utility:Pop(button, 10)
 			end
-			
 			if callback then
-				callback(input.Text, nil, function(...)
-					self:updateTextbox(textbox, ...)
-				end)
+				callback(input.Text, nil, function(...) self:updateTextbox(textbox, ...) end)
 			end
 		end)
 		
 		input.FocusLost:Connect(function()
-			
 			input.TextXAlignment = Enum.TextXAlignment.Center
-			
-			utility:Tween(textbox.Button, {
-				Size = UDim2.new(0, 100, 0, 16),
-				Position = UDim2.new(1, -110, 0.5, -8)
-			}, 0.2)
-			
+			utility:Tween(textbox.Button, {Size = UDim2.new(0, 100, 0, 16), Position = UDim2.new(1, -110, 0.5, -8)}, 0.2)
 			if callback then
-				callback(input.Text, true, function(...)
-					self:updateTextbox(textbox, ...)
-				end)
+				callback(input.Text, true, function(...) self:updateTextbox(textbox, ...) end)
 			end
 		end)
-		
 		return textbox
 	end
 	
@@ -949,57 +864,100 @@ do
 					Text = default and default.Name or "None",
 					TextColor3 = themes.TextColor,
 					TextSize = 11
+				}),
+				utility:Create("ImageButton", { -- Dropdown arrow for presets
+					Name = "Arrow",
+					BackgroundTransparency = 1,
+					Position = UDim2.new(1, -16, 0, 0),
+					Size = UDim2.new(0, 16, 1, 0),
+					Image = "rbxassetid://5012539403",
+					ImageColor3 = themes.TextColor,
+					Rotation = 90 -- Points down
 				})
 			})
 		})
 		
 		table.insert(self.modules, keybind)
-		--self:Resize()
-		
 		local text = keybind.Button.Text
 		local button = keybind.Button
 		
-		local animate = function()
-			if button.ImageTransparency == 0 then
-				utility:Pop(button, 10)
-			end
-		end
-		
+		local animate = function() if button.ImageTransparency == 0 then utility:Pop(button, 10) end end
 		self.binds[keybind] = {callback = function()
 			animate()
-			
-			if callback then
-				callback(function(...)
-					self:updateKeybind(keybind, ...)
-				end)
-			end
+			if callback then callback(function(...) self:updateKeybind(keybind, ...) end) end
 		end}
+		if default and callback then self:updateKeybind(keybind, nil, default) end
 		
-		if default and callback then
-			self:updateKeybind(keybind, nil, default)
+		-- Dropdown for Presets
+		local presetFrame = utility:Create("ImageLabel", {
+			Name = "Presets",
+			Parent = keybind,
+			BackgroundTransparency = 1,
+			Position = UDim2.new(1, -110, 1, 2),
+			Size = UDim2.new(0, 100, 0, 0),
+			Visible = false,
+			ZIndex = 4,
+			Image = "rbxassetid://5028857472",
+			ImageColor3 = themes.Background,
+			ScaleType = Enum.ScaleType.Slice,
+			SliceCenter = Rect.new(2, 2, 298, 298),
+			ClipsDescendants = true
+		}, {
+			utility:Create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 2) })
+		})
+		
+		local presets = { "E", "Q", "F", "G", "Z", "X", "C", "V", "MouseButton1", "MouseButton2" }
+		local isOpen = false
+		
+		for i, v in pairs(presets) do
+			local pBtn = utility:Create("ImageButton", {
+				Parent = presetFrame,
+				BackgroundTransparency = 1,
+				Size = UDim2.new(1, 0, 0, 20),
+				ZIndex = 5,
+				Image = "rbxassetid://5028857472",
+				ImageColor3 = themes.DarkContrast,
+				ScaleType = Enum.ScaleType.Slice,
+				SliceCenter = Rect.new(2, 2, 298, 298)
+			}, {
+				utility:Create("TextLabel", {
+					BackgroundTransparency = 1,
+					Size = UDim2.new(1, 0, 1, 0),
+					Text = v,
+					TextColor3 = themes.TextColor,
+					TextSize = 11,
+					Font = Enum.Font.Gotham
+				})
+			})
+			pBtn.MouseButton1Click:Connect(function()
+				local key
+				if v:find("Mouse") then
+					key = Enum.UserInputType[v]
+				else
+					key = Enum.KeyCode[v]
+				end
+				self:updateKeybind(keybind, nil, key)
+				text.Text = key.Name
+				presetFrame.Visible = false
+				isOpen = false
+			end)
 		end
 		
-		keybind.MouseButton1Click:Connect(function()
-			
+		keybind.Button.Arrow.MouseButton1Click:Connect(function()
+			isOpen = not isOpen
+			presetFrame.Visible = isOpen
+			utility:Tween(presetFrame, {Size = isOpen and UDim2.new(0, 100, 0, #presets * 22) or UDim2.new(0, 100, 0, 0)}, 0.2)
+		end)
+		
+		keybind.Button.Text.MouseButton1Click:Connect(function()
 			animate()
-			
-			if self.binds[keybind].connection then -- unbind
-				return self:updateKeybind(keybind)
-			end
-			
-			if text.Text == "None" then -- new bind
+			if self.binds[keybind].connection then return self:updateKeybind(keybind) end
+			if text.Text == "None" then
 				text.Text = "..."
-				
 				local key = utility:KeyPressed()
-				
 				self:updateKeybind(keybind, nil, key.KeyCode)
 				animate()
-				
-				if changedCallback then
-					changedCallback(key, function(...)
-						self:updateKeybind(keybind, ...)
-					end)
-				end
+				if changedCallback then changedCallback(key, function(...) self:updateKeybind(keybind, ...) end) end
 			end
 		end)
 		
@@ -1160,7 +1118,7 @@ do
 						Size = UDim2.new(0, 2, 1, 0),
 						ZIndex = 2
 					}),
-					utility:Create("UIGradient", { -- rainbow canvas
+					utility:Create("UIGradient", {
 						Color = ColorSequence.new({
 							ColorSequenceKeypoint.new(0.00, Color3.fromRGB(255, 0, 0)), 
 							ColorSequenceKeypoint.new(0.17, Color3.fromRGB(255, 255, 0)), 
@@ -1311,28 +1269,15 @@ do
 		
 		utility:DraggingEnabled(tab)
 		table.insert(self.modules, colorpicker)
-		--self:Resize()
-		
-		local allowed = {
-			[""] = true
-		}
-		
+		local allowed = { [""] = true }
 		local canvas = tab.Container.Canvas
 		local color = tab.Container.Color
-		
 		local canvasSize, canvasPosition = canvas.AbsoluteSize, canvas.AbsolutePosition
 		local colorSize, colorPosition = color.AbsoluteSize, color.AbsolutePosition
-		
 		local draggingColor, draggingCanvas
-		
 		local color3 = default or Color3.fromRGB(255, 255, 255)
 		local hue, sat, brightness = 0, 0, 1
-		local rgb = {
-			r = 255,
-			g = 255,
-			b = 255
-		}
-		
+		local rgb = { r = 255, g = 255, b = 255 }
 		self.colorpickers[colorpicker] = {
 			tab = tab,
 			callback = function(prop, value)
@@ -1340,193 +1285,111 @@ do
 				hue, sat, brightness = Color3.toHSV(Color3.fromRGB(rgb.r, rgb.g, rgb.b))
 			end
 		}
-		
 		local callback = function(value)
 			if callback then
-				callback(value, function(...)
-					self:updateColorPicker(colorpicker, ...)
-				end)
+				callback(value, function(...) self:updateColorPicker(colorpicker, ...) end)
 			end
 		end
-		
-		utility:DraggingEnded(function()
-			draggingColor, draggingCanvas = false, false
-		end)
-		
+		utility:DraggingEnded(function() draggingColor, draggingCanvas = false, false end)
 		if default then
 			self:updateColorPicker(colorpicker, nil, default)
-			
 			hue, sat, brightness = Color3.toHSV(default)
 			default = Color3.fromHSV(hue, sat, brightness)
-			
-			for i, prop in pairs({"r", "g", "b"}) do
-				rgb[prop] = default[prop:upper()] * 255
-			end
+			for i, prop in pairs({"r", "g", "b"}) do rgb[prop] = default[prop:upper()] * 255 end
 		end
-		
-		for i, container in pairs(tab.Container.Inputs:GetChildren()) do -- i know what you are about to say, so shut up
+		for i, container in pairs(tab.Container.Inputs:GetChildren()) do
 			if container:IsA("ImageLabel") then
 				local textbox = container.Textbox
 				local focused
-				
-				textbox.Focused:Connect(function()
-					focused = true
-				end)
-				
+				textbox.Focused:Connect(function() focused = true end)
 				textbox.FocusLost:Connect(function()
 					focused = false
-					
-					if not tonumber(textbox.Text) then
-						textbox.Text = math.floor(rgb[container.Name:lower()])
-					end
+					if not tonumber(textbox.Text) then textbox.Text = math.floor(rgb[container.Name:lower()]) end
 				end)
-				
 				textbox:GetPropertyChangedSignal("Text"):Connect(function()
 					local text = textbox.Text
-					
-					if not allowed[text] and not tonumber(text) then
-						textbox.Text = text:sub(1, #text - 1)
+					if not allowed[text] and not tonumber(text) then textbox.Text = text:sub(1, #text - 1)
 					elseif focused and not allowed[text] then
 						rgb[container.Name:lower()] = math.clamp(tonumber(textbox.Text), 0, 255)
-						
 						local color3 = Color3.fromRGB(rgb.r, rgb.g, rgb.b)
 						hue, sat, brightness = Color3.toHSV(color3)
-						
 						self:updateColorPicker(colorpicker, nil, color3)
 						callback(color3)
 					end
 				end)
 			end
 		end
-		
 		canvas.MouseButton1Down:Connect(function()
 			draggingCanvas = true
-			
 			while draggingCanvas do
-				
 				local x, y = mouse.X, mouse.Y
-				
 				sat = math.clamp((x - canvasPosition.X) / canvasSize.X, 0, 1)
 				brightness = 1 - math.clamp((y - canvasPosition.Y) / canvasSize.Y, 0, 1)
-				
 				color3 = Color3.fromHSV(hue, sat, brightness)
-				
-				for i, prop in pairs({"r", "g", "b"}) do
-					rgb[prop] = color3[prop:upper()] * 255
-				end
-				
-				self:updateColorPicker(colorpicker, nil, {hue, sat, brightness}) -- roblox is literally retarded
-				utility:Tween(canvas.Cursor, {Position = UDim2.new(sat, 0, 1 - brightness, 0)}, 0.1) -- overwrite
-				
+				for i, prop in pairs({"r", "g", "b"}) do rgb[prop] = color3[prop:upper()] * 255 end
+				self:updateColorPicker(colorpicker, nil, {hue, sat, brightness}) 
+				utility:Tween(canvas.Cursor, {Position = UDim2.new(sat, 0, 1 - brightness, 0)}, 0.1) 
 				callback(color3)
 				utility:Wait()
 			end
 		end)
-		
 		color.MouseButton1Down:Connect(function()
 			draggingColor = true
-			
 			while draggingColor do
-			
 				hue = 1 - math.clamp(1 - ((mouse.X - colorPosition.X) / colorSize.X), 0, 1)
 				color3 = Color3.fromHSV(hue, sat, brightness)
-				
-				for i, prop in pairs({"r", "g", "b"}) do
-					rgb[prop] = color3[prop:upper()] * 255
-				end
-				
-				local x = hue -- hue is updated
-				self:updateColorPicker(colorpicker, nil, {hue, sat, brightness}) -- roblox is literally retarded
-				utility:Tween(tab.Container.Color.Select, {Position = UDim2.new(x, 0, 0, 0)}, 0.1) -- overwrite
-				
+				for i, prop in pairs({"r", "g", "b"}) do rgb[prop] = color3[prop:upper()] * 255 end
+				local x = hue 
+				self:updateColorPicker(colorpicker, nil, {hue, sat, brightness}) 
+				utility:Tween(tab.Container.Color.Select, {Position = UDim2.new(x, 0, 0, 0)}, 0.1) 
 				callback(color3)
 				utility:Wait()
 			end
 		end)
-		
-		-- click events
 		local button = colorpicker.Button
 		local toggle, debounce, animate
-		
 		lastColor = Color3.fromHSV(hue, sat, brightness)
 		animate = function(visible, overwrite)
-			
 			if overwrite then
-			
-				if not toggle then
-					return
-				end
-				
-				if debounce then
-					while debounce do
-						utility:Wait()
-					end
-				end
+				if not toggle then return end
+				if debounce then while debounce do utility:Wait() end end
 			elseif not overwrite then
-				if debounce then 
-					return 
-				end
-				
-				if button.ImageTransparency == 0 then
-					utility:Pop(button, 10)
-				end
+				if debounce then return end
+				if button.ImageTransparency == 0 then utility:Pop(button, 10) end
 			end
-			
 			toggle = visible
 			debounce = true
-			
 			if visible then
-			
-				if self.page.library.activePicker and self.page.library.activePicker ~= animate then
-					self.page.library.activePicker(nil, true)
-				end
-				
+				if self.page.library.activePicker and self.page.library.activePicker ~= animate then self.page.library.activePicker(nil, true) end
 				self.page.library.activePicker = animate
 				lastColor = Color3.fromHSV(hue, sat, brightness)
-				
-				local x1, x2 = button.AbsoluteSize.X / 2, 162--tab.AbsoluteSize.X
+				local x1, x2 = button.AbsoluteSize.X / 2, 162
 				local px, py = button.AbsolutePosition.X, button.AbsolutePosition.Y
-				
 				tab.ClipsDescendants = true
 				tab.Visible = true
 				tab.Size = UDim2.new(0, 0, 0, 0)
-				
 				tab.Position = UDim2.new(0, x1 + x2 + px, 0, py)
 				utility:Tween(tab, {Size = UDim2.new(0, 162, 0, 169)}, 0.2)
-				
-				-- update size and position
 				wait(0.2)
 				tab.ClipsDescendants = false
-				
 				canvasSize, canvasPosition = canvas.AbsoluteSize, canvas.AbsolutePosition
 				colorSize, colorPosition = color.AbsoluteSize, color.AbsolutePosition
 			else
 				utility:Tween(tab, {Size = UDim2.new(0, 0, 0, 0)}, 0.2)
 				tab.ClipsDescendants = true
-				
 				wait(0.2)
 				tab.Visible = false
 			end
-			
 			debounce = false
 		end
-		
-		local toggleTab = function()
-			animate(not toggle)
-		end
-		
+		local toggleTab = function() animate(not toggle) end
 		button.MouseButton1Click:Connect(toggleTab)
 		colorpicker.MouseButton1Click:Connect(toggleTab)
-		
-		tab.Container.Button.MouseButton1Click:Connect(function()
-			animate()
-		end)
-		
+		tab.Container.Button.MouseButton1Click:Connect(function() animate() end)
 		tab.Close.MouseButton1Click:Connect(function()
 			self:updateColorPicker(colorpicker, nil, lastColor)
 			animate()
 		end)
-		
 		return colorpicker
 	end
 	
@@ -1615,69 +1478,45 @@ do
 				})
 			})
 		})
-		
 		table.insert(self.modules, slider)
-		--self:Resize()
-		
-		local allowed = {
-			[""] = true,
-			["-"] = true
-		}
-		
+		local allowed = { [""] = true, ["-"] = true }
 		local textbox = slider.TextBox
 		local circle = slider.Slider.Bar.Fill.Circle
-		
 		local value = default or min
 		local dragging, last
-		
 		local callback = function(value)
 			if callback then
-				callback(value, function(...)
-					self:updateSlider(slider, ...)
-				end)
+				callback(value, function(...) self:updateSlider(slider, ...) end)
 			end
 		end
-		
 		self:updateSlider(slider, nil, value, min, max)
-		
-		utility:DraggingEnded(function()
-			dragging = false
-		end)
-
+		utility:DraggingEnded(function() dragging = false end)
 		slider.MouseButton1Down:Connect(function(input)
 			dragging = true
-			
 			while dragging do
 				utility:Tween(circle, {ImageTransparency = 0}, 0.1)
-				
 				value = self:updateSlider(slider, nil, nil, min, max, value)
 				callback(value)
-				
 				utility:Wait()
 			end
-			
 			wait(0.5)
 			utility:Tween(circle, {ImageTransparency = 1}, 0.2)
 		end)
-		
 		textbox.FocusLost:Connect(function()
 			if not tonumber(textbox.Text) then
 				value = self:updateSlider(slider, nil, default or min, min, max)
 				callback(value)
 			end
 		end)
-		
 		textbox:GetPropertyChangedSignal("Text"):Connect(function()
 			local text = textbox.Text
-			
 			if not allowed[text] and not tonumber(text) then
 				textbox.Text = text:sub(1, #text - 1)
-			elseif not allowed[text] then	
+			elseif not allowed[text] then
 				value = self:updateSlider(slider, nil, tonumber(text) or value, min, max)
 				callback(value)
 			end
 		end)
-		
 		return slider
 	end
 	
@@ -1762,141 +1601,77 @@ do
 				})
 			})
 		})
-		
 		table.insert(self.modules, dropdown)
-		--self:Resize()
-		
 		local search = dropdown.Search
 		local focused
-		
 		list = list or {}
-		
 		search.Button.MouseButton1Click:Connect(function()
-			if search.Button.Rotation == 0 then
-				self:updateDropdown(dropdown, nil, list, callback)
-			else
-				self:updateDropdown(dropdown, nil, nil, callback)
-			end
+			if search.Button.Rotation == 0 then self:updateDropdown(dropdown, nil, list, callback)
+			else self:updateDropdown(dropdown, nil, nil, callback) end
 		end)
-		
 		search.TextBox.Focused:Connect(function()
-			if search.Button.Rotation == 0 then
-				self:updateDropdown(dropdown, nil, list, callback)
-			end
-			
+			if search.Button.Rotation == 0 then self:updateDropdown(dropdown, nil, list, callback) end
 			focused = true
 		end)
-		
-		search.TextBox.FocusLost:Connect(function()
-			focused = false
-		end)
-		
+		search.TextBox.FocusLost:Connect(function() focused = false end)
 		search.TextBox:GetPropertyChangedSignal("Text"):Connect(function()
 			if focused then
 				local list = utility:Sort(search.TextBox.Text, list)
 				list = #list ~= 0 and list 
-				
 				self:updateDropdown(dropdown, nil, list, callback)
 			end
 		end)
-		
-		dropdown:GetPropertyChangedSignal("Size"):Connect(function()
-			self:Resize()
-		end)
-		
+		dropdown:GetPropertyChangedSignal("Size"):Connect(function() self:Resize() end)
 		return dropdown
 	end
 	
-	-- class functions
-	
 	function library:SelectPage(page, toggle)
-		
-		if toggle and self.focusedPage == page then -- already selected
-			return
-		end
-		
+		if toggle and self.focusedPage == page then return end
 		local button = page.button
-		
 		if toggle then
-			-- page button
 			button.Title.TextTransparency = 0
 			button.Title.Font = Enum.Font.GothamSemibold
-			
-			if button:FindFirstChild("Icon") then
-				button.Icon.ImageTransparency = 0
-			end
-			
-			-- update selected page
+			if button:FindFirstChild("Icon") then button.Icon.ImageTransparency = 0 end
 			local focusedPage = self.focusedPage
 			self.focusedPage = page
-			
-			if focusedPage then
-				self:SelectPage(focusedPage)
-			end
-			
-			-- sections
+			if focusedPage then self:SelectPage(focusedPage) end
 			local existingSections = focusedPage and #focusedPage.sections or 0
 			local sectionsRequired = #page.sections - existingSections
-			
 			page:Resize()
-			
-			for i, section in pairs(page.sections) do
-				section.container.Parent.ImageTransparency = 0
-			end
-			
-			if sectionsRequired < 0 then -- "hides" some sections
+			for i, section in pairs(page.sections) do section.container.Parent.ImageTransparency = 0 end
+			if sectionsRequired < 0 then
 				for i = existingSections, #page.sections + 1, -1 do
 					local section = focusedPage.sections[i].container.Parent
-					
 					utility:Tween(section, {ImageTransparency = 1}, 0.1)
 				end
 			end
-			
 			wait(0.1)
 			page.container.Visible = true
-			
-			if focusedPage then
-				focusedPage.container.Visible = false
-			end
-			
-			if sectionsRequired > 0 then -- "creates" more section
+			if focusedPage then focusedPage.container.Visible = false end
+			if sectionsRequired > 0 then
 				for i = existingSections + 1, #page.sections do
 					local section = page.sections[i].container.Parent
-					
 					section.ImageTransparency = 1
 					utility:Tween(section, {ImageTransparency = 0}, 0.05)
 				end
 			end
-			
 			wait(0.05)
-			
 			for i, section in pairs(page.sections) do
-			
 				utility:Tween(section.container.Title, {TextTransparency = 0}, 0.1)
 				section:Resize(true)
-				
 				wait(0.05)
 			end
-			
 			wait(0.05)
 			page:Resize(true)
 		else
-			-- page button
 			button.Title.Font = Enum.Font.Gotham
 			button.Title.TextTransparency = 0.65
-			
-			if button:FindFirstChild("Icon") then
-				button.Icon.ImageTransparency = 0.65
-			end
-			
-			-- sections
+			if button:FindFirstChild("Icon") then button.Icon.ImageTransparency = 0.65 end
 			for i, section in pairs(page.sections) do	
 				utility:Tween(section.container.Parent, {Size = UDim2.new(1, -10, 0, 28)}, 0.1)
 				utility:Tween(section.container.Title, {TextTransparency = 1}, 0.1)
 			end
-			
 			wait(0.1)
-			
 			page.lastPosition = page.container.CanvasPosition.Y
 			page:Resize()
 		end
@@ -1905,208 +1680,105 @@ do
 	function page:Resize(scroll)
 		local padding = 10
 		local size = 0
-		
-		for i, section in pairs(self.sections) do
-			size = size + section.container.Parent.AbsoluteSize.Y + padding
-		end
-		
+		for i, section in pairs(self.sections) do size = size + section.container.Parent.AbsoluteSize.Y + padding end
 		self.container.CanvasSize = UDim2.new(0, 0, 0, size)
 		self.container.ScrollBarImageTransparency = size > self.container.AbsoluteSize.Y
-		
-		if scroll then
-			utility:Tween(self.container, {CanvasPosition = Vector2.new(0, self.lastPosition or 0)}, 0.2)
-		end
+		if scroll then utility:Tween(self.container, {CanvasPosition = Vector2.new(0, self.lastPosition or 0)}, 0.2) end
 	end
 	
 	function section:Resize(smooth)
-	
-		if self.page.library.focusedPage ~= self.page then
-			return
-		end
-		
+		if self.page.library.focusedPage ~= self.page then return end
 		local padding = 4
-		local size = (4 * padding) + self.container.Title.AbsoluteSize.Y -- offset
-		
-		for i, module in pairs(self.modules) do
-			size = size + module.AbsoluteSize.Y + padding
-		end
-		
-		if smooth then
-			utility:Tween(self.container.Parent, {Size = UDim2.new(1, -10, 0, size)}, 0.05)
-		else
-			self.container.Parent.Size = UDim2.new(1, -10, 0, size)
-			self.page:Resize()
-		end
+		local size = (4 * padding) + self.container.Title.AbsoluteSize.Y 
+		for i, module in pairs(self.modules) do size = size + module.AbsoluteSize.Y + padding end
+		if smooth then utility:Tween(self.container.Parent, {Size = UDim2.new(1, -10, 0, size)}, 0.05)
+		else self.container.Parent.Size = UDim2.new(1, -10, 0, size) self.page:Resize() end
 	end
 	
 	function section:getModule(info)
-	
-		if table.find(self.modules, info) then
-			return info
-		end
-		
+		if table.find(self.modules, info) then return info end
 		for i, module in pairs(self.modules) do
-			if (module:FindFirstChild("Title") or module:FindFirstChild("TextBox", true)).Text == info then
-				return module
-			end
+			if (module:FindFirstChild("Title") or module:FindFirstChild("TextBox", true)).Text == info then return module end
 		end
-		
 		error("No module found under "..tostring(info))
 	end
 	
-	-- updates
-	
 	function section:updateButton(button, title)
 		button = self:getModule(button)
-		
 		button.Title.Text = title
 	end
 	
 	function section:updateToggle(toggle, title, value)
 		toggle = self:getModule(toggle)
-		
-		local position = {
-			In = UDim2.new(0, 2, 0.5, -6),
-			Out = UDim2.new(0, 20, 0.5, -6)
-		}
-		
+		local position = {In = UDim2.new(0, 2, 0.5, -6), Out = UDim2.new(0, 20, 0.5, -6)}
 		local frame = toggle.Button.Frame
 		value = value and "Out" or "In"
-		
-		if title then
-			toggle.Title.Text = title
-		end
-		
-		utility:Tween(frame, {
-			Size = UDim2.new(1, -22, 1, -9),
-			Position = position[value] + UDim2.new(0, 0, 0, 2.5)
-		}, 0.2)
-		
+		if title then toggle.Title.Text = title end
+		utility:Tween(frame, {Size = UDim2.new(1, -22, 1, -9), Position = position[value] + UDim2.new(0, 0, 0, 2.5)}, 0.2)
 		wait(0.1)
-		utility:Tween(frame, {
-			Size = UDim2.new(1, -22, 1, -4),
-			Position = position[value]
-		}, 0.1)
+		utility:Tween(frame, {Size = UDim2.new(1, -22, 1, -4), Position = position[value]}, 0.1)
 	end
 	
 	function section:updateTextbox(textbox, title, value)
 		textbox = self:getModule(textbox)
-		
-		if title then
-			textbox.Title.Text = title
-		end
-		
-		if value then
-			textbox.Button.Textbox.Text = value
-		end
-		
+		if title then textbox.Title.Text = title end
+		if value then textbox.Button.Textbox.Text = value end
 	end
 	
 	function section:updateKeybind(keybind, title, key)
 		keybind = self:getModule(keybind)
-		
 		local text = keybind.Button.Text
 		local bind = self.binds[keybind]
-		
-		if title then
-			keybind.Title.Text = title
-		end
-		
-		if bind.connection then
-			bind.connection = bind.connection:UnBind()
-		end
-			
-		if key then
-			self.binds[keybind].connection = utility:BindToKey(key, bind.callback)
-			text.Text = key.Name
-		else
-			text.Text = "None"
-		end
+		if title then keybind.Title.Text = title end
+		if bind.connection then bind.connection = bind.connection:UnBind() end
+		if key then self.binds[keybind].connection = utility:BindToKey(key, bind.callback) text.Text = key.Name
+		else text.Text = "None" end
 	end
 	
 	function section:updateColorPicker(colorpicker, title, color)
 		colorpicker = self:getModule(colorpicker)
-		
 		local picker = self.colorpickers[colorpicker]
 		local tab = picker.tab
 		local callback = picker.callback
-		
-		if title then
-			colorpicker.Title.Text = title
-			tab.Title.Text = title
-		end
-		
+		if title then colorpicker.Title.Text = title tab.Title.Text = title end
 		local color3
 		local hue, sat, brightness
-		
-		if type(color) == "table" then -- roblox is literally retarded x2
-			hue, sat, brightness = unpack(color)
-			color3 = Color3.fromHSV(hue, sat, brightness)
-		else
-			color3 = color
-			hue, sat, brightness = Color3.toHSV(color3)
-		end
-		
+		if type(color) == "table" then hue, sat, brightness = unpack(color) color3 = Color3.fromHSV(hue, sat, brightness)
+		else color3 = color hue, sat, brightness = Color3.toHSV(color3) end
 		utility:Tween(colorpicker.Button, {ImageColor3 = color3}, 0.5)
 		utility:Tween(tab.Container.Color.Select, {Position = UDim2.new(hue, 0, 0, 0)}, 0.1)
-		
 		utility:Tween(tab.Container.Canvas, {ImageColor3 = Color3.fromHSV(hue, 1, 1)}, 0.5)
 		utility:Tween(tab.Container.Canvas.Cursor, {Position = UDim2.new(sat, 0, 1 - brightness)}, 0.5)
-		
 		for i, container in pairs(tab.Container.Inputs:GetChildren()) do
 			if container:IsA("ImageLabel") then
 				local value = math.clamp(color3[container.Name], 0, 1) * 255
-				
 				container.Textbox.Text = math.floor(value)
-				--callback(container.Name:lower(), value)
 			end
 		end
 	end
 	
 	function section:updateSlider(slider, title, value, min, max, lvalue)
 		slider = self:getModule(slider)
-		
-		if title then
-			slider.Title.Text = title
-		end
-		
+		if title then slider.Title.Text = title end
 		local bar = slider.Slider.Bar
 		local percent = (mouse.X - bar.AbsolutePosition.X) / bar.AbsoluteSize.X
-		
-		if value then -- support negative ranges
-			percent = (value - min) / (max - min)
-		end
-		
+		if value then percent = (value - min) / (max - min) end
 		percent = math.clamp(percent, 0, 1)
 		value = value or math.floor(min + (max - min) * percent)
-		
 		slider.TextBox.Text = value
 		utility:Tween(bar.Fill, {Size = UDim2.new(percent, 0, 1, 0)}, 0.1)
-		
-		if value ~= lvalue and slider.ImageTransparency == 0 then
-			utility:Pop(slider, 10)
-		end
-		
+		if value ~= lvalue and slider.ImageTransparency == 0 then utility:Pop(slider, 10) end
 		return value
 	end
 	
 	function section:updateDropdown(dropdown, title, list, callback)
 		dropdown = self:getModule(dropdown)
-		
-		if title then
-			dropdown.Search.TextBox.Text = title
-		end
-		
+		if title then dropdown.Search.TextBox.Text = title end
 		local entries = 0
-		
 		utility:Pop(dropdown.Search, 10)
-		
 		for i, button in pairs(dropdown.List.Frame:GetChildren()) do
-			if button:IsA("ImageButton") then
-				button:Destroy()
-			end
+			if button:IsA("ImageButton") then button:Destroy() end
 		end
-			
 		for i, value in pairs(list or {}) do
 			local button = utility:Create("ImageButton", {
 				Parent = dropdown.List.Frame,
@@ -2132,33 +1804,19 @@ do
 					TextTransparency = 0.10000000149012
 				})
 			})
-			
 			button.MouseButton1Click:Connect(function()
-				if callback then
-					callback(value, function(...)
-						self:updateDropdown(dropdown, ...)
-					end)	
-				end
-
+				if callback then callback(value, function(...) self:updateDropdown(dropdown, ...) end) end
 				self:updateDropdown(dropdown, value, nil, callback)
 			end)
-			
 			entries = entries + 1
 		end
-		
 		local frame = dropdown.List.Frame
-		
 		utility:Tween(dropdown, {Size = UDim2.new(1, 0, 0, (entries == 0 and 30) or math.clamp(entries, 0, 3) * 34 + 38)}, 0.3)
 		utility:Tween(dropdown.Search.Button, {Rotation = list and 180 or 0}, 0.3)
-		
 		if entries > 3 then
-		
 			for i, button in pairs(dropdown.List.Frame:GetChildren()) do
-				if button:IsA("ImageButton") then
-					button.Size = UDim2.new(1, -6, 0, 30)
-				end
+				if button:IsA("ImageButton") then button.Size = UDim2.new(1, -6, 0, 30) end
 			end
-			
 			frame.CanvasSize = UDim2.new(0, 0, 0, (entries * 34) - 4)
 			frame.ScrollBarImageTransparency = 0
 		else
