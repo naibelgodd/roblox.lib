@@ -106,48 +106,40 @@ do
 	end
 	
 	function utility:InitializeKeybind()
-		self.keybinds = {}
-		self.ended = {}
-		local function dispatch(key)
-			local list = self.keybinds[key]
-			if list then
-				for _, callback in ipairs(list) do
-					task.spawn(callback)
-				end
-			end
+		self.keybinds, self.keybindsEnded = {}, {}
+		local function dispatch(bucket, key)
+			local list = bucket[key]
+			if list then for _, fn in ipairs(list) do task.spawn(fn) end end
 		end
-		input.InputBegan:Connect(function(key, processed)
-			if processed and key.UserInputType == Enum.UserInputType.Keyboard then return end
-			if key.UserInputType == Enum.UserInputType.Keyboard then
-				dispatch(key.KeyCode)
-			else
-				dispatch(key.UserInputType)
-			end
+		input.InputBegan:Connect(function(obj, processed)
+			if processed and obj.UserInputType == Enum.UserInputType.Keyboard then return end
+			local key = obj.UserInputType == Enum.UserInputType.Keyboard and obj.KeyCode or obj.UserInputType
+			dispatch(self.keybinds, key)
 		end)
-		input.InputEnded:Connect(function(key)
-			if key.UserInputType == Enum.UserInputType.MouseButton1 or key.UserInputType == Enum.UserInputType.MouseButton2 then
-				for _, callback in ipairs(self.ended) do task.spawn(callback) end
-			end
+		input.InputEnded:Connect(function(obj)
+			local key = obj.UserInputType == Enum.UserInputType.Keyboard and obj.KeyCode or obj.UserInputType
+			dispatch(self.keybindsEnded, key)
 		end)
 	end
 
-	function utility:BindToKey(key, callback)
+	function utility:BindToKey(key, callback, endedCallback)
 		self.keybinds[key] = self.keybinds[key] or {}
 		table.insert(self.keybinds[key], callback)
+		if endedCallback then
+			self.keybindsEnded[key] = self.keybindsEnded[key] or {}
+			table.insert(self.keybindsEnded[key], endedCallback)
+		end
 		local active = true
-		return {
-			UnBind = function()
-				if not active then return end
-				active = false
-				local list = self.keybinds[key]
+		return { UnBind = function()
+			if not active then return end; active = false
+			for _, bucket in ipairs({self.keybinds, self.keybindsEnded}) do
+				local list = bucket[key]
 				if list then
-					for i = #list, 1, -1 do
-						if list[i] == callback then table.remove(list, i) end
-					end
-					if #list == 0 then self.keybinds[key] = nil end
+					for i = #list, 1, -1 do if list[i] == callback or list[i] == endedCallback then table.remove(list, i) end end
+					if #list == 0 then bucket[key] = nil end
 				end
 			end
-		}
+		end }
 	end
 	
 	function utility:KeyPressed()
@@ -838,7 +830,7 @@ do
 	
 	-- Added Keybind to Toggle
 
-	function section:addToggle(title, default, callback, keybindDefault, keybindCallback)
+	function section:addToggle(title, default, callback, keybindDefault, keybindCallback, keybindMode)
 		local toggle = utility:Create("ImageButton", {
 			Name = "Toggle", Parent = self.container, BackgroundTransparency = 1,
 			BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 32), ZIndex = 2,
@@ -868,7 +860,10 @@ do
 				})
 			})
 		})
+		local toggleCorner = Instance.new("UICorner"); toggleCorner.CornerRadius = UDim.new(0, 11); toggleCorner.Parent = toggle
+		local toggleStroke = Instance.new("UIStroke"); toggleStroke.Color = Color3.fromRGB(180, 195, 220); toggleStroke.Transparency = 0.88; toggleStroke.Thickness = 1; toggleStroke.Parent = toggle
 		local active = default == true
+		local mode = (tostring(keybindMode or "Toggle"):lower() == "hold") and "Hold" or "Toggle"
 		local bindInfo, bindConnection, currentKey, capturing
 		local keybindBtn
 		if keybindDefault then
@@ -880,7 +875,8 @@ do
 				TextColor3 = Color3.fromRGB(220, 224, 235), TextSize = 10,
 				Font = Enum.Font.GothamSemibold
 			})
-			local corner = Instance.new("UICorner"); corner.CornerRadius = UDim.new(0, 6); corner.Parent = keybindBtn
+			local corner = Instance.new("UICorner"); corner.CornerRadius = UDim.new(0, 8); corner.Parent = keybindBtn
+			local keyStroke = Instance.new("UIStroke"); keyStroke.Color = Color3.fromRGB(190, 205, 230); keyStroke.Transparency = 0.78; keyStroke.Parent = keybindBtn
 			currentKey = keybindDefault
 			bindInfo = {title = title, key = currentKey.Name}
 			local ownerLibrary = self.page.library
@@ -891,10 +887,15 @@ do
 				keybindBtn.Text = key and key.Name or "None"
 				bindInfo.key = key and key.Name or "None"
 				if key then
-					bindConnection = utility:BindToKey(key, function()
-						active = not active
+					local function apply(value)
+						active = value == true
 						self:updateToggle(toggle, nil, active)
 						if callback then callback(active, function(v) active = v == true; self:updateToggle(toggle, nil, active) end) end
+					end
+					bindConnection = utility:BindToKey(key, function()
+						if mode == "Hold" then apply(true) else apply(not active) end
+					end, function()
+						if mode == "Hold" then apply(false) end
 					end)
 				end
 				if ownerLibrary.refreshBoundKeys then ownerLibrary.refreshBoundKeys() end
@@ -921,6 +922,13 @@ do
 			self:updateToggle(toggle, nil, active)
 			if callback then callback(active, function(v) active = v == true; self:updateToggle(toggle, nil, active) end) end
 		end)
+		toggle.SetBindMode = function(_, newMode)
+			mode = tostring(newMode or "Toggle"):lower() == "hold" and "Hold" or "Toggle"
+			if mode == "Hold" and bindInfo then bindInfo.mode = "Hold" elseif bindInfo then bindInfo.mode = "Toggle" end
+			if mode == "Hold" and active then active = false; self:updateToggle(toggle, nil, false) end
+			return mode
+		end
+		toggle.GetBindMode = function() return mode end
 		return toggle
 	end
 
@@ -2055,13 +2063,18 @@ do
 			local optionCorner = Instance.new("UICorner"); optionCorner.CornerRadius = UDim.new(0, 8); optionCorner.Parent = button
 			button.MouseButton1Click:Connect(function()
 				local selectedValue = dropdown.Search:FindFirstChild("SelectedValue")
+				local featureTitle = dropdown.Search.TextBox.Text
 				if selectedValue then selectedValue.Text = tostring(value); selectedValue.TextColor3 = themes.TextColor end
-				if callback then
-					callback(value, function(...) self:updateDropdown(dropdown, ...) end)
+				-- Close the option list without rebuilding it or firing the callback twice.
+				for _, option in ipairs(dropdown.List.Frame:GetChildren()) do
+					if option:IsA("ImageButton") then option:Destroy() end
 				end
-				self:updateDropdown(dropdown, value, nil, callback)
+				dropdown.List.Frame.CanvasSize = UDim2.new(0, 0, 0, 0)
+				utility:Tween(dropdown, {Size = UDim2.new(1, 0, 0, 30)}, 0.18)
+				utility:Tween(dropdown.Search.Button, {Rotation = 0}, 0.18)
+				if callback then task.spawn(function() callback(value, function(...) self:updateDropdown(dropdown, ...) end) end) end
 				local libraryObject = self.page.library
-				if libraryObject.Notify then libraryObject:Notify("Đã chọn", tostring(dropdown.Search.TextBox.Text) .. ": " .. tostring(value)) end
+				if libraryObject.Notify then libraryObject:Notify("Đã chọn", tostring(featureTitle) .. ": " .. tostring(value)) end
 			end)
 			entries = entries + 1
 		end
